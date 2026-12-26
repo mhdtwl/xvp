@@ -12,7 +12,7 @@ let package = Package(
         .binaryTarget(
             name: "XVPBridge",
             url: "https://github.com/xvpfoundation/xvp/releases/download/v0.1.0/XVPBridge.xcframework.zip",
-            checksum: "fb1a00ca1955bddee8de77a596cc58a16476f0b5a22b64be2451d70c65e62049"
+            checksum: "508c30e2f52a6277b5bb8d93be2b73b44c6b639ab9947d132219608d43dd68d2"
         ),
         .target(
             name: "XVP", dependencies: ["XVPBridge"], path: "packages/xvp-apple/Sources/XVP",
