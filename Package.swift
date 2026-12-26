@@ -11,8 +11,8 @@ let package = Package(
         // `cargo xtask apple-pack` writes the address and the checksum.
         .binaryTarget(
             name: "XVPBridge",
-            url: "https://github.com/xvpfoundation/xvp/releases/download/v0.1.0/XVPBridge.xcframework.zip",
-            checksum: "508c30e2f52a6277b5bb8d93be2b73b44c6b639ab9947d132219608d43dd68d2"
+            url: "https://github.com/xvpfoundation/xvp/releases/download/v0.1.1/XVPBridge.xcframework.zip",
+            checksum: "9b3776d409317763b7947d2426cddf4ab3c7dd0a1b35203e9c89b08bfdbc2108"
         ),
         .target(
             name: "XVP", dependencies: ["XVPBridge"], path: "packages/xvp-apple/Sources/XVP",
