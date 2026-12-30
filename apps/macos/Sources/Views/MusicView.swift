@@ -161,43 +161,62 @@ private struct MusicBackground: View {
 
 struct MiniPlayer: View {
   let session: Session
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  static let size = CGSize(width: 364, height: 124)
 
   var body: some View {
-    HStack(spacing: 12) {
-      Cover(image: session.queue.currentItem?.nowPlaying?.artwork).frame(width: 56, height: 56)
-      VStack(alignment: .leading, spacing: 2) {
-        if session.isPrivate {
-          PrivateWindowLabel().font(.headline)
-        } else {
-          MusicTitle(text: session.menuBarTitle).font(.headline).help(session.menuBarTitle)
-        }
-        HStack(spacing: 6) {
-          let play = String(localized: session.isPlaying ? .macPause : .macPlay)
-          Button(
-            play,
-            systemImage: session.isPlaying ? "pause.fill" : "play.fill"
-          ) { session.togglePlayback() }
-          .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
-          .help(session.preferences.keys.help(play, .play))
-          Button(String(localized: .macNext), systemImage: "forward.end.fill") {
-            session.playNext()
+    let cover = session.isPrivate ? nil : session.queue.currentItem?.nowPlaying?.artwork
+    HStack(spacing: 0) {
+      Rectangle().fill(.quaternary)
+        .frame(width: Self.size.height)
+        .overlay {
+          if let cover {
+            Image(decorative: cover, scale: 1).resizable().scaledToFill()
+          } else {
+            Image(systemName: "music.note").font(.largeTitle).foregroundStyle(.tint)
           }
-          .disabled(!session.queue.hasNext)
-          .help(KeyBindings.menuHelp(.macPlayTheNextOneInThePlaylist, "⌘→"))
-          MuteButton(session: session)
-          Spacer()
-          Button(
-            String(localized: .macReturnToWindow), systemImage: "arrow.up.left.and.arrow.down.right"
-          ) {
-            session.window?.toggleMiniPlayer()
-          }.help(String(localized: .macReturnToWindow))
         }
-        .buttonStyle(ControlButtonStyle())
+        .clipped()
+        .contentShape(.rect)
+        .gesture(WindowDragGesture())
+        .accessibilityHidden(true)
+      VStack(spacing: 4) {
+        details.frame(maxWidth: .infinity, maxHeight: .infinity)
+        controls
+        TimeRow(session: session, width: Self.size.width - Self.size.height)
       }
+      .padding(.horizontal, 12).padding(.vertical, 8)
     }
-    .padding(.horizontal, 14).padding(.top, 26)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(.windowBackground)
+    .background { MusicBackground(cover: cover) }
+  }
+
+  private var controls: some View {
+    HStack(spacing: 8) {
+      MuteButton(session: session)
+      Spacer(minLength: 0)
+      TransportButtons(session: session, spacing: 6, showsList: true, showsSkips: false)
+      Spacer(minLength: 0)
+      Button(
+        String(localized: .macReturnToWindow), systemImage: "arrow.up.left.and.arrow.down.right"
+      ) {
+        session.window?.toggleMiniPlayer()
+      }.help(String(localized: .macReturnToWindow))
+    }
+    .buttonStyle(ControlButtonStyle())
+  }
+
+  @ViewBuilder private var details: some View {
+    if session.isPrivate {
+      PrivateWindowLabel().font(.headline)
+    } else {
+      VStack(spacing: 2) {
+        MusicTitle(text: session.menuBarTitle).font(.title3.weight(.semibold))
+        if let artist = session.player.info.tags["artist"], !artist.isEmpty {
+          Text(verbatim: artist).font(.callout).foregroundStyle(.secondary)
+            .lineLimit(1).help(artist)
+        }
+      }
+      .accessibilityElement(children: .combine)
+    }
   }
 }

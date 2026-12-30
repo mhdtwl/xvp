@@ -6,6 +6,40 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+
+  @Test(arguments: [LayoutDirection.leftToRight, .rightToLeft])
+  func miniPlayerKeepsPlaybackButtonsInOrder(_ direction: LayoutDirection) async throws {
+    _ = NSApplication.shared
+    let session = Session(isPrivate: true)
+    defer { session.close() }
+    session.isMiniPlayer = true
+    let view = MiniPlayer(session: session)
+      .environment(\.layoutDirection, direction)
+      .environment(\.accessibilityEnabled, true)
+    let host = NSHostingView(rootView: view)
+    let panel = panel(host, width: MiniPlayer.size.width, height: MiniPlayer.size.height)
+    defer { panel.close() }
+    try await Task.sleep(for: .milliseconds(50))
+    host.layoutSubtreeIfNeeded()
+    let elements = (host.accessibilityChildren() ?? []).map { $0 as AnyObject }
+    func frame(_ title: LocalizedStringResource) throws -> CGRect {
+      let label = String(localized: title)
+      let button = try #require(elements.first { $0.accessibilityLabel?() == label })
+      return try #require(button.accessibilityFrame?())
+    }
+    let previous = try frame(.macPrevious)
+    let play = try frame(.macPlay)
+    let next = try frame(.macNext)
+    #expect(previous.maxX <= play.minX && play.maxX <= next.minX)
+    #expect(abs(play.midX - (previous.midX + next.midX) / 2) <= 1)
+    #expect(play.width > previous.width && previous.width == next.width)
+    #expect(play.midY == previous.midY && play.midY == next.midY)
+    for box in [previous, play, next, try frame(.macMute), try frame(.macReturnToWindow)] {
+      #expect(panel.frame.contains(box))
+      #expect(box.width >= 24 && box.height >= 24)
+    }
+  }
+
   @Test func welcomeCanFillWideAndPortraitDisplays() throws {
     _ = NSApplication.shared
     let history = History(file: URL.temporaryDirectory.appending(path: UUID().uuidString))

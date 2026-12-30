@@ -46,7 +46,7 @@ struct TimelineBar: View {
           }
       )
       .overlay(alignment: .bottomLeading) {
-        if let pointer, session.canSeek {
+        if let pointer, session.canSeek, !session.isMiniPlayer {
           TimelinePreview(
             session: session, time: rested ?? time(at: pointer), x: pointer, width: width,
             precise: movingLoop || session.scrubbing.isActive)

@@ -474,6 +474,7 @@ struct PlaybackStressTests {
       for _ in 0..<20 {
         host.toggleMiniPlayer()
         #expect(session.isMiniPlayer && host.window.level == .floating)
+        #expect(host.window.frame.size == MiniPlayer.size)
         #expect(session.menuBarTitle == String(localized: .macPrivateWindow))
         host.toggleMiniPlayer()
         #expect(!session.isMiniPlayer && host.window.level == .normal)
@@ -491,7 +492,10 @@ struct PlaybackStressTests {
       if let folder = ProcessInfo.processInfo.environment["XVP_CAPTURE"] {
         try await capture(host.window, name: "Mini", in: URL(filePath: folder))
       }
+      session.scrubbing.move(to: 6)
+      try #require(session.scrubbing.isActive && !session.player.isPlaying)
       host.toggleMiniPlayer()
+      #expect(!session.scrubbing.isActive && session.player.isPlaying)
       session.player.pause()
       session.scrubbing.move(to: 4)
       host.toggleMiniPlayer()

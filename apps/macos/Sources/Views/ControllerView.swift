@@ -29,7 +29,7 @@ struct ControllerView: View {
         row(slider: false, tools: priority, list: false)
         row(slider: false, tools: [], list: false)
       }
-      TimeRow(session: session, width: width).playbackCoordinates()
+      TimeRow(session: session, width: width)
     }
     .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, Self.bottom)
     .frame(width: max(width, 0))
@@ -59,8 +59,7 @@ struct ControllerView: View {
       HStack(spacing: 6) {
         VolumeControl(session: session, isNarrow: !slider)
       }
-      TransportButtons(session: session, isNarrow: !slider, showsList: list)
-        .playbackCoordinates()
+      TransportButtons(session: session, spacing: slider ? 8 : 4, showsList: list)
       HStack(spacing: 5) {
         ToolButtons(
           session: session, visible: tools.intersection(session.preferences.tools),
@@ -133,25 +132,20 @@ struct ToolOptions: View {
   }
 }
 
-private struct TransportButtons: View {
+struct TransportButtons: View {
   let session: Session
-  let isNarrow: Bool
+  let spacing: CGFloat
   /// Whether there is room for the buttons of the playlist.
   let showsList: Bool
+  var showsSkips = true
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let skip = session.preferences.skip
-    HStack(spacing: isNarrow ? 4 : 8) {
-      if showsList {
-        Button(String(localized: .macPrevious), systemImage: "backward.end.fill") {
-          session.playPrevious()
-        }
-        .buttonStyle(ControlButtonStyle())
-        .disabled(!session.queue.hasPrevious)
-        .help(KeyBindings.menuHelp(.macPlayTheOneBeforeInThePlaylist, "⌘←"))
-      }
-      if !session.isBroadcast {
+    let canSkip = showsSkips && !session.isBroadcast
+    HStack(spacing: spacing) {
+      if showsList { TrackButton(session: session, forward: false) }
+      if canSkip {
         Button(String(localized: .macBackSeconds(skip)), systemImage: "gobackward.\(skip)") {
           session.skip(forward: false, quietly: true)
         }
@@ -164,7 +158,7 @@ private struct TransportButtons: View {
         .help(session.preferences.keys.help(String(localized: .macGoBackSeconds(skip)), .backward))
       }
       PlayButton(session: session)
-      if !session.isBroadcast {
+      if canSkip {
         ForwardButton(session: session)
           .symbolEffectsRemoved(reduceMotion)
           .symbolEffect(
@@ -172,13 +166,29 @@ private struct TransportButtons: View {
           )
           .disabled(!session.canSeek)
       }
-      if showsList {
-        Button(String(localized: .macNext), systemImage: "forward.end.fill") { session.playNext() }
-          .buttonStyle(ControlButtonStyle())
-          .disabled(!session.queue.hasNext)
-          .help(KeyBindings.menuHelp(.macPlayTheNextOneInThePlaylist, "⌘→"))
-      }
+      if showsList { TrackButton(session: session, forward: true) }
     }
+    .playbackCoordinates()
+  }
+}
+
+private struct TrackButton: View {
+  let session: Session
+  let forward: Bool
+
+  var body: some View {
+    Button(
+      String(localized: forward ? .macNext : .macPrevious),
+      systemImage: forward ? "forward.end.fill" : "backward.end.fill"
+    ) {
+      if forward { session.playNext() } else { session.playPrevious() }
+    }
+    .buttonStyle(ControlButtonStyle())
+    .disabled(forward ? !session.queue.hasNext : !session.queue.hasPrevious)
+    .help(
+      forward
+        ? KeyBindings.menuHelp(.macPlayTheNextOneInThePlaylist, "⌘→")
+        : KeyBindings.menuHelp(.macPlayTheOneBeforeInThePlaylist, "⌘←"))
   }
 }
 
@@ -381,7 +391,7 @@ private struct ControlMenu<Items: View>: View {
 }
 
 /// The position, the timeline and what is left. A broadcast only says that it is live.
-private struct TimeRow: View {
+struct TimeRow: View {
   let session: Session
   let width: CGFloat
 
@@ -405,7 +415,7 @@ private struct TimeRow: View {
           .help(String(localized: .macTimerRemaining(Timecode.spoken(remaining))))
         }
       }
-      if session.isPrivate {
+      if session.isPrivate && !session.isMiniPlayer {
         let privacy = PrivateWindowLabel(title: .macPrivatePlayback)
           .font(.caption).foregroundStyle(.secondary).fixedSize()
         if width >= 420 { privacy } else { privacy.labelStyle(.iconOnly) }
@@ -430,6 +440,7 @@ private struct TimeRow: View {
         LiveButton(player: player)
       }
     }
+    .playbackCoordinates()
     .frame(minHeight: TimelineBar.height)
     .opacity(isKnown ? 1 : 0)
     .font(.subheadline.weight(.medium).monospacedDigit())

@@ -240,6 +240,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
 
   func toggleMiniPlayer() {
     if let original = beforeMini {
+      session.scrubbing.end()
       beforeMini = nil
       session.isMiniPlayer = false
       window.titleVisibility = .visible
@@ -254,7 +255,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
       beforeMini = window.frame
       session.isMiniPlayer = true
       window.titleVisibility = .hidden
-      let size = CGSize(width: 350, height: 110)
+      let size = MiniPlayer.size
       window.contentMinSize = size
       window.styleMask.remove(.resizable)
       window.setFrame(

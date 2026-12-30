@@ -38,8 +38,10 @@ struct PlayerScreen: View {
       if session.player.pictureInPicture.isActive {
         PictureReturn(session: session)
       }
-      TitleBackground(
-        chrome: session.chrome, hasTranslation: session.player.secondarySubtitleTrack != nil)
+      if !session.isMiniPlayer {
+        TitleBackground(
+          chrome: session.chrome, hasTranslation: session.player.secondarySubtitleTrack != nil)
+      }
       if let failure = session.failure { FailureView(session: session, error: failure) }
       WaitingView(player: session.player)
       if !session.isMiniPlayer { ControllerLayer(session: session) }
