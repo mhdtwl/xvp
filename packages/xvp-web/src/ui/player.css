@@ -301,12 +301,10 @@ svg[hidden] {
   font-weight: 600;
   pointer-events: none !important;
 }
-:host(:fullscreen) #stage.ipad #unmute,
-#stage.ipad:fullscreen #unmute {
+:host(:fullscreen) #stage.ipad #unmute {
   left: 72px;
 }
-:host(:fullscreen) #stage.ipad #top,
-#stage.ipad:fullscreen #top {
+:host(:fullscreen) #stage.ipad #top {
   /* Safari has its own button there. */
   padding-inline-start: 72px;
 }
