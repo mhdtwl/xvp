@@ -8,6 +8,43 @@ import Testing
 /// Run with a newline-separated list of local, seekable movies longer than 15 seconds.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["XVP_STRESS_FILES"] != nil))
 struct PlaybackStressTests {
+  @Test func endOfItemWinsOverRepeatingAndAutoplayInItsWindow() async throws {
+    try await exercise { session, _ in
+      let movie = movies[0]
+      let other = Session(preferences: session.preferences, isPrivate: true)
+      other.player.isMuted = true
+      defer { other.close() }
+      other.open([movie])
+      try await ready(other, movie)
+      session.preferences.playsNext = true
+      session.append([movies.last ?? movie])
+      for _ in 0..<100 where session.queue.items.count < 2 {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      try #require(session.queue.items.count == 2 && session.queue.advancesAutomatically)
+      session.markLoop()
+      try #require(session.loopStart != nil)
+      session.queue.repetition = .one
+      session.setSleep(.item)
+      #expect(session.loopStart == nil)
+      #expect(session.queue.repetition == .off)
+      session.cycleRepetition()
+      session.cycleRepetition()
+      #expect(session.queue.repetition != .one)
+      session.markLoop()
+      #expect(session.loopStart == nil)
+      let end = try #require(session.player.duration)
+      session.seek(to: end - 1)
+      try await Task.sleep(for: .seconds(2))
+      #expect(session.queue.currentIndex == 0)
+      #expect(!session.isPlaying && session.sleep == nil)
+      #expect(other.isPlaying)
+      other.setSleep(.after(900))
+      other.close()
+      #expect(other.sleep == nil)
+    }
+  }
+
   @Test func frameDisplayFollowsSteppingAndResetsBetweenFilms() async throws {
     try await exercise { session, host in
       session.player.pause()
@@ -183,6 +220,7 @@ struct PlaybackStressTests {
       #expect(session.isPlaying)
       #expect(session.secondsUntilSleep == nil)
       session.setSleep(.after(900))
+      #expect(session.canRepeatItem)
       let remaining = try #require(session.secondsUntilSleep)
       #expect((899...900).contains(remaining))
       session.setSleep(.item)
@@ -195,8 +233,10 @@ struct PlaybackStressTests {
       #expect(!session.isPlaying && session.sleep == nil)
       session.player.play()
       session.setSleep(.chapter(session.player.currentTime + 0.3))
+      #expect(!session.canRepeatItem)
       try await Task.sleep(for: .milliseconds(900))
       #expect(!session.isPlaying && session.sleep == nil)
+      #expect(session.canRepeatItem)
     }
   }
 

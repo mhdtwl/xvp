@@ -688,11 +688,15 @@ extension Session {
     }
   }
 
+  // Repeating the file or a line could keep a chapter or item timer from ever firing.
+  var canRepeatItem: Bool { sleep?.stopsThisItem != true }
+
   func setSleep(_ choice: Sleep?) {
     sleepTask?.cancel()
     sleepTask = nil
     sleep = choice
-    if choice?.stopsThisItem == true {
+    if !canRepeatItem {
+      loopStart = nil
       if queue.repetition == .one { queue.repetition = .off }
       player.repeatedSection = nil
     }

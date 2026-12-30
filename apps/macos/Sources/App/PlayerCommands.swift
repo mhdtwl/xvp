@@ -258,7 +258,8 @@ private struct PlaceItems: View {
     Button(String(localized: .macPreviousChapter)) { session?.goToChapter(forward: false) }
       .keyboardShortcut(.leftArrow, modifiers: [.command, .shift]).disabled(!hasChapters)
     Button(session?.loopTitle ?? String(localized: .macSetLoopStart)) { session?.markLoop() }
-      .keyboardShortcut("l", modifiers: [.command, .shift]).disabled(!canSeek)
+      .keyboardShortcut("l", modifiers: [.command, .shift])
+      .disabled(!canSeek || session?.canRepeatItem != true)
   }
 }
 
@@ -292,6 +293,7 @@ private struct ListItems: View {
     Group {
       Toggle(String(localized: .macRepeatThisFile), isOn: repeats(.one))
         .keyboardShortcut("l", modifiers: [.command, .option])
+        .disabled(session?.canRepeatItem != true)
       Toggle(String(localized: .macRepeatThePlaylist), isOn: repeats(.all))
     }
     .disabled(session == nil)

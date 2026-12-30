@@ -84,7 +84,7 @@ struct CueSearch: View {
               }
               Button(String(localized: .macLoopLine), systemImage: "repeat") {
                 play(cue, repeating: true)
-              }
+              }.disabled(!session.canRepeatItem)
               Button(String(localized: .macAlignLine), systemImage: "clock") {
                 session.setDelay(session.player.currentTime - cue.start)
               }

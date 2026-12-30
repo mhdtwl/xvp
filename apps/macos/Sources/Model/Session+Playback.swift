@@ -80,7 +80,7 @@ extension Session {
     queue.repetition =
       switch queue.repetition {
       case .off: .all
-      case .all: .one
+      case .all: canRepeatItem ? .one : .off
       case .one: .off
       }
   }
@@ -192,7 +192,7 @@ extension Session {
 
   /// The first time it marks the start, the second time the end, and then it ends the loop.
   func markLoop() {
-    guard canSeek else { return }
+    guard canSeek, canRepeatItem else { return }
     if player.repeatedSection != nil {
       player.repeatedSection = nil
       notices.show("repeat", String(localized: .macLoopOff))
