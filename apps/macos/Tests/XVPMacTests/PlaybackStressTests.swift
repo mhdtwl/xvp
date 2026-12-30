@@ -126,6 +126,26 @@ struct PlaybackStressTests {
     }
   }
 
+  @Test func switchingTracksKeepsTheirTimingPrivate() async throws {
+    try await exercise { session, _ in
+      let player = session.player
+      let data = Data("1\n00:00:00,000 --> 00:01:00,000\nHello\n\n".utf8)
+      let english = try await player.addSubtitles(data, label: "English")
+      let arabic = try await player.addSubtitles(data, label: "Arabic")
+      for i in 0..<40 {
+        session.choose(subtitles: english, quietly: true)
+        try await Task.sleep(for: .milliseconds(16))
+        if i > 0 { try #require(player.subtitleDelay == 0.3) }
+        session.setDelay(0.3)
+        session.choose(subtitles: arabic, quietly: true)
+        try await Task.sleep(for: .milliseconds(16))
+        if i > 0 { try #require(player.subtitleDelay == -0.5) }
+        session.setDelay(-0.5)
+      }
+      #expect(!session.mayRemember)
+    }
+  }
+
   @Test func keyboardAndScrubbing() async throws {
     try await exercise { session, host in
       @MainActor func key(_ value: String, repeating: Bool = false) throws {

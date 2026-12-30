@@ -115,6 +115,7 @@ import XVP
   /// The files with subtitles that came together with the film that opens now.
   @ObservationIgnored private var arriving: [URL] = []
   /// What the player has of these files, and of those that were next to the film.
+  @ObservationIgnored var localDelays: [String: TimeInterval] = [:]
   @ObservationIgnored var fromFiles: [URL: MediaTrack.ID] = [:]
 
   /// The items of the playlist that nobody asked for, because they were next to the film.
@@ -165,8 +166,14 @@ import XVP
     follow(self) {
       $0.player.selectedSubtitleTrack?.id
     } _: { session, id in
+      session.restoreDelay(secondary: false)
       session.dialogue.record(
         session.player.searchableCues.isEmpty ? session.player.cues : [], track: id)
+    }
+    follow(self) {
+      $0.player.secondarySubtitleTrack?.id
+    } _: { session, _ in
+      session.restoreDelay(secondary: true)
     }
     watch = Task { [weak self] in
       var seconds = 0
@@ -430,6 +437,9 @@ import XVP
     lastSubtitles = nil
     ownSubtitles = []
     fromFiles = [:]
+    localDelays = [:]
+    player.subtitleDelay = 0
+    player.secondarySubtitleDelay = 0
     loopStart = nil
     picture = PictureSettings()
     guard let item = queue.currentItem else { return }
@@ -481,6 +491,8 @@ import XVP
     // Only what plays is worth finding again.
     skipNextAdvance = false
     if mayRemember, let url { history.open(url, title: title) }
+    restoreDelay(secondary: false)
+    restoreDelay(secondary: true)
     if mayRemember, let url, url.isFileURL {
       // The old one is from another place in the film.
       Posters.shared.forget(url)

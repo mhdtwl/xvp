@@ -11,7 +11,7 @@ struct SubtitlePanel: View {
   }
 
   private func form(_ reader: ScrollViewProxy) -> some View {
-    @Bindable var player = session.player
+    let player = session.player
     return PanelForm {
       VStack(alignment: .leading, spacing: 12) {
         if player.subtitleTracks.isEmpty {
@@ -64,7 +64,10 @@ struct SubtitlePanel: View {
           SecondarySubtitlePicker(player: player).labelsHidden()
           if player.secondarySubtitleTrack != nil {
             PanelSlider(
-              title: String(localized: .macSecondaryDelay), value: $player.secondarySubtitleDelay,
+              title: String(localized: .macSecondaryDelay),
+              value: Binding(
+                get: { player.secondarySubtitleDelay },
+                set: { session.setDelay($0, secondary: true) }),
               range: -10...10
             ) { Session.name(ofDelay: $0) }
           }
@@ -77,7 +80,8 @@ struct SubtitlePanel: View {
       Divider()
       VStack(spacing: 8) {
         PanelSlider(
-          title: String(localized: .macCaptionTiming), value: $player.subtitleDelay,
+          title: String(localized: .macCaptionTiming),
+          value: Binding(get: { player.subtitleDelay }, set: { session.setDelay($0) }),
           range: min(-10, player.subtitleDelay)...max(10, player.subtitleDelay)
         ) { Session.name(ofDelay: $0) }
         HStack {
@@ -96,7 +100,7 @@ struct SubtitlePanel: View {
           .accessibilityLabel(String(localized: .macSyncLater))
           .help(String(localized: .macSyncLater))
           Spacer()
-          Button(String(localized: .macResetDelay)) { player.subtitleDelay = 0 }.disabled(
+          Button(String(localized: .macResetDelay)) { session.setDelay(0) }.disabled(
             player.subtitleDelay == 0)
         }
       }
@@ -161,6 +165,7 @@ struct SubtitleLookEditor: View {
   @Binding var look: SubtitleLook
 
   var body: some View {
+    SubtitleSample(look: look)
     Toggle(String(localized: .macUseTheCaptionStyleOfTheMac), isOn: $look.followsSystem)
     Slider(value: $look.size, in: SubtitleLook.sizes) {
       Text(String(localized: .macSize))
@@ -169,6 +174,7 @@ struct SubtitleLookEditor: View {
     } maximumValueLabel: {
       Image(systemName: "textformat.size.larger").accessibilityHidden(true)
     }
+    .accessibilityLabel(String(localized: .macCaptionSize))
     .accessibilityValue(look.size.formatted(.percent.precision(.fractionLength(0))))
     Slider(value: $look.height, in: SubtitleLook.heights) {
       Text(String(localized: .macHeight))
@@ -177,6 +183,8 @@ struct SubtitleLookEditor: View {
     } maximumValueLabel: {
       Image(systemName: "arrow.up").accessibilityHidden(true)
     }
+    .accessibilityLabel(String(localized: .macCaptionPosition))
+    .accessibilityValue(look.height.formatted(.percent.precision(.fractionLength(0))))
     Group {
       SubtitleTintPicker(tint: $look.tint)
       SubtitleEdgePicker(edge: $look.edge)
@@ -203,5 +211,36 @@ extension SubtitleLook.Edge {
     case .shadow: String(localized: .macShadow)
     case .box: String(localized: .macBox)
     }
+  }
+}
+
+struct SubtitleSample: View {
+  let look: SubtitleLook
+
+  var body: some View {
+    let size = 14 * look.size
+    let style = look.followsSystem ? SubtitleStyle.system(size: size) : look.style(size: size)
+    let outline = style.edge == .outline
+    let edge = style.edgeWidth ?? 1
+    LinearGradient(
+      colors: [.indigo, .gray, .black], startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+    .frame(height: 124)
+    .overlay(alignment: .bottom) {
+      Text(.macSampleLine)
+        .font(style.font).foregroundStyle(style.foreground)
+        .multilineTextAlignment(.center)
+        .shadow(
+          color: style.edge == .none ? .clear : .black, radius: outline ? 0 : edge, x: edge, y: edge
+        )
+        .shadow(color: outline ? .black : .clear, radius: 0, x: -edge, y: -edge)
+        .padding(.horizontal, 4)
+        .background(style.background)
+        .background(style.window)
+        .padding(.horizontal, 8)
+        .padding(.bottom, max(6, 124 * look.height))
+    }
+    .clipShape(.rect(cornerRadius: 8))
+    .accessibilityHidden(true)
   }
 }

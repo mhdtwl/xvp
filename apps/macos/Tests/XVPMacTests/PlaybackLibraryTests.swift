@@ -5,6 +5,28 @@ import XVP
 @testable import MacUI
 
 struct PlaybackLibraryTests {
+  @Test func subtitleTimingBelongsToTheFilmAndTrack() throws {
+    let path = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: path) }
+    let history = History(file: path)
+    let film = URL(filePath: "/A/Film.mp4")
+    let other = URL(filePath: "/B/Film.mp4")
+    history.open(film, title: "Movie")
+    history.open(other, title: "Movie")
+    for n in 1...100 {
+      history.rememberDelay(Double(n) / 10, for: "en", in: film)
+      history.rememberDelay(-Double(n) / 10, for: "ar", in: film)
+    }
+    history.write()
+    let saved = History(file: path)
+    #expect(saved[film]?.delays == ["en": 10, "ar": -10])
+    #expect(saved[other]?.delays == nil)
+    saved.rememberDelay(0, for: "ar", in: film)
+    #expect(saved[film]?.delays == ["en": 10])
+    saved.rememberDelay(0, for: "en", in: film)
+    #expect(saved[film]?.delays == nil)
+  }
+
   @Test func recentTimeAndPreviewsUseOnlyPlayablePositions() {
     var entry = History.Entry(url: URL(filePath: "/Film.mkv"), title: "Movie", date: .now)
     #expect(entry.remaining == nil)

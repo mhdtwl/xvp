@@ -86,7 +86,7 @@ struct CueSearch: View {
                 play(cue, repeating: true)
               }
               Button(String(localized: .macAlignLine), systemImage: "clock") {
-                session.player.subtitleDelay = session.player.currentTime - cue.start
+                session.setDelay(session.player.currentTime - cue.start)
               }
             } label: {
               Label(String(localized: .macMore), systemImage: "ellipsis.circle")

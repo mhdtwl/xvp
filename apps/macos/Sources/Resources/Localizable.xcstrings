@@ -8202,6 +8202,24 @@
           }
         }
       }
+    },
+    "mac.sampleLine": {
+      "comment": "Mac interface, SubtitlePanel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The light is still on."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يزال الضوء مضاءً."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

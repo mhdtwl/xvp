@@ -21,6 +21,7 @@ import XVP
     var duration: TimeInterval = 0
     var date: Date
     var markers: [Marker]?
+    var delays: [String: TimeInterval]?
 
     var id: URL { url }
 
@@ -106,6 +107,14 @@ import XVP
   func remember(_ bookmark: Data, of url: URL) {
     guard let index = entries.firstIndex(where: { $0.url == url }) else { return }
     entries[index].bookmark = bookmark
+    save()
+  }
+
+  func rememberDelay(_ delay: TimeInterval, for track: String, in film: URL) {
+    guard delay.isFinite, let index = entries.firstIndex(where: { $0.url == film }) else { return }
+    var delays = entries[index].delays ?? [:]
+    delays[track] = delay == 0 ? nil : delay
+    entries[index].delays = delays.isEmpty ? nil : delays
     save()
   }
 

@@ -6,6 +6,21 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+  @Test func subtitlePreviewFitsDifferentStyles() {
+    _ = NSApplication.shared
+    for direction in LayoutDirection.allCases {
+      for size in [0.5, 1, 2.5] {
+        for edge in SubtitleLook.Edge.allCases {
+          let look = SubtitleLook(size: size, edge: edge, height: 0.5)
+          let preview = SubtitleSample(look: look).frame(width: 350)
+            .environment(\.layoutDirection, direction)
+          let measured = NSHostingView(rootView: preview).fittingSize
+          #expect(measured.width == 350 && measured.height > 0)
+        }
+      }
+    }
+  }
+
   @Test func subtitlesKeepClearOfThePanelAboveTheControls() {
     let film = CGSize(width: 1920, height: 1080)
     let smallest = WindowGeometry.minimum(for: film, hasPanel: true)
