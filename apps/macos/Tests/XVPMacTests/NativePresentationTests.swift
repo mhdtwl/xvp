@@ -212,7 +212,16 @@ import VideoToolbox
     let shown = try await waitForPicture("subtitles in the small window") {
       $0.top == before.top && $0.bottom != before.bottom
     }
+    let second = Data("WEBVTT\n\n00:00.500 --> 00:01.500\nSecond line\n".utf8)
+    player.secondarySubtitleTrack = try await player.addSubtitles(second, label: "Second")
+    let both = try await waitForPicture("both languages") {
+      $0.top != before.top && $0.bottom == shown.bottom
+    }
     player.subtitleDelay = 2
+    _ = try await waitForPicture("the second language alone") {
+      $0.top == both.top && $0.bottom == before.bottom
+    }
+    player.secondarySubtitleTrack = nil
     let delayed = try await waitForPicture("delayed subtitles") { $0 == before }
     #expect(shown.top == delayed.top)
     player.subtitleDelay = 0
