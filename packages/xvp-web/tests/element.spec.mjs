@@ -904,7 +904,7 @@ test('it keeps its design, keys and fullscreen in another window', async ({ page
   // A press beside the menu closes it, and the focus stays there.
   await frame.locator('#stage').hover({ position: { x: 40, y: 90 } })
   await frame.locator('#settings').click()
-  await expect(frame.locator('#menu')).toBeVisible()
+  await expect(frame.locator('#menu')).toBeInViewport({ ratio: 1 })
   await input.click()
   await expect(frame.locator('#menu')).toBeHidden()
   await expect(input).toBeFocused()

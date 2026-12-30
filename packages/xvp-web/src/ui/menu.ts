@@ -128,7 +128,7 @@ export class Menu {
   /** Beside its button where there is room, else at the edge of the screen. */
   private place() {
     const { menu, settings, stage } = this.view
-    const { clientWidth: width, clientHeight: height } = document.documentElement
+    const { clientWidth: width, clientHeight: height } = stage.ownerDocument.documentElement
     const touch = stage.classList.contains('touch')
     const side = touch && height < 480 && width > height
     this.sheet = side || (touch && width < 620)
