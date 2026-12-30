@@ -17,6 +17,19 @@ struct PlayerScreen: View {
       } else {
         if session.isMusic { MusicView(session: session) }
         Stage(session: session)
+          .overlay(alignment: .topTrailing) {
+            if session.isMusic && !session.isFullScreen && session.panel == nil {
+              Button(
+                String(localized: .macMiniPlayer), systemImage: "arrow.down.right.and.arrow.up.left"
+              ) {
+                session.window?.toggleMiniPlayer()
+              }
+              .labelStyle(.iconOnly).buttonBorderShape(.circle).help(
+                String(localized: .macMiniPlayer)
+              )
+              .padding(.top, titleBar + 4).padding(.trailing, Layout.margin)
+            }
+          }
       }
       if session.player.pictureInPicture.isActive {
         ZStack {

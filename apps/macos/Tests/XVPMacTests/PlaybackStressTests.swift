@@ -189,6 +189,11 @@ struct PlaybackStressTests {
       session.open([music])
       try await ready(session, music)
       try await Task.sleep(for: .milliseconds(500))
+      let content = try #require(host.window.contentView)
+      let button = NSPoint(x: content.bounds.maxX - 24, y: content.bounds.maxY - 48)
+      let hit = try #require(content.hitTest(button))
+      let intercepted = hit is StageView
+      #expect(!intercepted)
       let size = host.window.frame.size
       let item = session.queue.currentItem?.id
       for _ in 0..<20 {

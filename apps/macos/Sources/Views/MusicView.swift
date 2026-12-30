@@ -29,16 +29,6 @@ struct MusicView: View {
       [info.title ?? session.title, info.tags["artist"], info.tags["album"]].compactMap { $0 }
         .joined(separator: "\n")
     )
-    .overlay(alignment: .topTrailing) {
-      if !session.isFullScreen && session.panel == nil {
-        Button(String(localized: .macMiniPlayer), systemImage: "arrow.down.right.and.arrow.up.left")
-        {
-          session.window?.toggleMiniPlayer()
-        }
-        .labelStyle(.iconOnly).buttonBorderShape(.circle).help(String(localized: .macMiniPlayer))
-        .padding(.top, titleBar + 4).padding(.trailing, Layout.margin)
-      }
-    }
   }
 
   private func details(title: String, tags: [String: String], compact: Bool = false) -> some View {
