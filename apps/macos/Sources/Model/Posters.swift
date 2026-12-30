@@ -71,6 +71,19 @@ import XVP
   }
 }
 
+/// A chapter keeps its picture between visits to the panel. Only its row needs to redraw.
+@Observable final class ChapterPicture {
+  let frame: PreviewFrame
+  private(set) var image: CGImage?
+
+  init(_ frame: PreviewFrame) { self.frame = frame }
+
+  func load() async {
+    guard image == nil, let picture = await frame.image() else { return }
+    image = picture
+  }
+}
+
 /// Short-lived pictures for chapters and the pointer. Nothing goes to disk.
 struct PreviewFrame: Equatable {
   let url: URL

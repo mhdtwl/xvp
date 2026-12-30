@@ -59,8 +59,11 @@ import XVP
   let player: Player
   let queue: PlaybackQueue
   let scrubbing: Scrubbing
+  var forwardSkips = 0
+  var backwardSkips = 0
   let chrome = Chrome()
   let monitor = PlaybackMonitor()
+  private let chapterPictures = NSCache<NSNumber, ChapterPicture>()
   var showsStatistics = false
   var isMiniPlayer = false
   var menuBarTitle: String {
@@ -145,6 +148,7 @@ import XVP
     self.history = history
     queue = PlaybackQueue(player: player)
     scrubbing = Scrubbing(player: player)
+    chapterPictures.countLimit = 64
     lastVolume = preferences.volume
     player.volume = Float(preferences.volume)
     follow(self) {
@@ -432,11 +436,24 @@ import XVP
     player.play()
   }
 
+  func chapterPicture(at start: TimeInterval) -> ChapterPicture? {
+    guard preferences.showsPosters, permitsPreview(at: start), let url, url.isFileURL, !isMusic
+    else { return nil }
+    let key = NSNumber(value: start)
+    let frame = PreviewFrame(url: url, time: start)
+    if let picture = chapterPictures.object(forKey: key), picture.frame == frame { return picture }
+    let picture = ChapterPicture(frame)
+    chapterPictures.setObject(picture, forKey: key)
+    return picture
+  }
+
   /// The window closes.
   func close() {
     setSleep(nil)
+    scrubbing.cancel()
     savePlace()
     opening?.cancel()
+    chapterPictures.removeAllObjects()
     watch?.cancel()
     if player.pictureInPicture.isActive { player.pictureInPicture.stop() }
     player.close()
@@ -450,6 +467,7 @@ import XVP
     scrubbing.cancel()
     scrubbing.previous = nil
     monitor.reset()
+    chapterPictures.removeAllObjects()
     showsFrames = false
     frameIndex = nil
     if sleep?.stopsThisItem == true { setSleep(nil) }
@@ -645,7 +663,9 @@ import XVP
 
   /// Nobody watches while the display sleeps or somebody else uses the Mac. Music goes on.
   func pauseUnwatched() {
-    if preferences.pausesUnwatched, isPlaying, !isMusic { player.pause() }
+    let pauses = preferences.pausesUnwatched && !isMusic
+    scrubbing.end(resuming: !pauses)
+    if pauses, player.isPlaying { player.pause() }
   }
 
   // MARK: The window
@@ -710,19 +730,18 @@ extension Session {
   }
 
   private func pauseForSleep() {
-    if scrubbing.isActive { scrubbing.end() }
+    window?.cancelDockResume()
+    scrubbing.end(resuming: false)
     player.pause()
     setSleep(nil)
   }
 
   var secondsUntilSleep: TimeInterval? {
     guard let sleep else { return nil }
-    let left: TimeInterval
     switch sleep {
-    case .deadline(let date): left = date.timeIntervalSinceNow
-    case .chapter(let end): left = end - player.currentTime
-    case .item: left = (player.duration ?? 0) - player.currentTime
+    case .deadline(let date): return max(0, date.timeIntervalSinceNow.rounded(.up))
+    case .chapter(let end): return max(0, end - player.currentTime)
+    case .item: return max(0, (player.duration ?? 0) - player.currentTime)
     }
-    return max(0, left.rounded(.up))
   }
 }

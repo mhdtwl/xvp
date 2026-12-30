@@ -92,6 +92,22 @@ struct OpeningMediaTests {
     #expect(player.secondaryCues.first?.text == "Zwei")
   }
 
+  @Test func trackNamesLocalizeLanguageCodesAndKeepCustomTitles() async throws {
+    let session = Session(isPrivate: true)
+    defer { session.close() }
+    let player = session.player
+    let data = Data("1\n00:00:00,000 --> 00:00:03,000\nOne\n".utf8)
+    for (label, language) in [("dan", "da"), ("ara", "ar"), ("nor", "nb")] {
+      let track = try await player.addSubtitles(data, label: label, language: language)
+      let name = try #require(Locale.current.localizedString(forIdentifier: language))
+      #expect(track.title(in: player.subtitleTracks) == name)
+    }
+    for label in ["SDH", "Danish commentary", "fin"] {
+      let track = try await player.addSubtitles(data, label: label, language: "da")
+      #expect(track.title(in: player.subtitleTracks) == label)
+    }
+  }
+
   @Test func twoSubtitlesWithTheSameNameHaveDistinctMenuTitles() async throws {
     let film = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .appending(path: "../../../../testdata/Bilingual.mkv").standardizedFileURL
@@ -227,6 +243,46 @@ struct OpeningMediaTests {
     #expect(session.player.selectedSubtitleTrack == track)
     #expect(session.url == film)
     #expect(session.player.subtitleTracks.filter { $0.codec == track.codec }.count == 1)
+  }
+
+  @Test func chapterPicturesSurviveThePanelButNotTheMovie() async throws {
+    let name = UUID().uuidString
+    let store = try #require(UserDefaults(suiteName: name))
+    defer { store.removePersistentDomain(forName: name) }
+    let settings = Preferences(store: store)
+    settings.showsPosters = true
+    settings.hidesSpoilers = false
+    let session = Session(preferences: settings, isPrivate: true)
+    defer { session.close() }
+    session.player.isMuted = true
+    let film = URL(filePath: #filePath).deletingLastPathComponent()
+      .appending(path: "../../../../samples/night-signal.mp4").standardizedFileURL
+    session.queue.items = [.init(film), .init(film)]
+    try await session.queue.play(session.queue.items[0].id)
+    session.player.pause()
+    session.panel = .chapters
+    let picture = try #require(session.chapterPicture(at: 12))
+    let leaving = Task { await picture.load() }
+    leaving.cancel()
+    await leaving.value
+    #expect(picture.image == nil)
+    await picture.load()
+    let image = try #require(picture.image)
+    session.panel = nil
+    session.panel = .chapters
+    #expect(session.chapterPicture(at: 12)?.image === image)
+    #expect(session.chapterPicture(at: 24)?.image == nil)
+    #expect(session.player.currentTime < 12)
+    settings.hidesSpoilers = true
+    #expect(session.chapterPicture(at: 12) == nil)
+    settings.hidesSpoilers = false
+    settings.showsPosters = false
+    #expect(session.chapterPicture(at: 12) == nil)
+    settings.showsPosters = true
+    try await session.queue.play(session.queue.items[1].id)
+    let next = try #require(session.chapterPicture(at: 12))
+    #expect(next.image == nil)
+    #expect(next !== picture)
   }
 
   @Test func locateDoesNotLoseProgress() {

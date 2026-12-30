@@ -7,12 +7,16 @@ extension Session {
   /// The controls appear with a pause and go with the film, so no notice says it again.
   func togglePlayback() {
     guard failure == nil else { return tryAgain() }
+    if scrubbing.isActive { return scrubbing.toggleResume() }
     player.togglePlayback()
   }
 
   func skip(forward: Bool, by distance: Int? = nil, quietly: Bool = false) {
     guard canSeek else { return }
     let seconds = distance ?? preferences.skip
+    if seconds == preferences.skip {
+      if forward { forwardSkips &+= 1 } else { backwardSkips &+= 1 }
+    }
     scrubbing.previous = player.currentTime
     player.skip(by: Double(forward ? seconds : -seconds))
     resumedAt = nil
@@ -179,14 +183,7 @@ extension Session {
       level: volume)
   }
 
-  var volumeSymbol: String {
-    if isSilent { return "speaker.slash.fill" }
-    return switch player.volume {
-    case ..<0.34: "speaker.wave.1.fill"
-    case ..<0.67: "speaker.wave.2.fill"
-    default: "speaker.wave.3.fill"
-    }
-  }
+  var volumeSymbol: String { isSilent ? "speaker.slash.fill" : "speaker.wave.3.fill" }
 
   // MARK: Loops
 

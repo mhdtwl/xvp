@@ -425,12 +425,13 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
 
   func windowDidMiniaturize(_ notification: Notification) {
     // The small window goes on with the film.
-    guard session.preferences.pausesInDock, session.player.isPlaying,
-      !session.player.pictureInPicture.isActive
-    else { return }
-    playsAfterDock = true
-    session.player.pause()
+    let pauses = session.preferences.pausesInDock && !session.player.pictureInPicture.isActive
+    playsAfterDock = pauses && session.isPlaying
+    session.scrubbing.end(resuming: !pauses)
+    if playsAfterDock { session.player.pause() }
   }
+
+  func cancelDockResume() { playsAfterDock = false }
 
   func windowDidDeminiaturize(_ notification: Notification) {
     if playsAfterDock { session.player.play() }

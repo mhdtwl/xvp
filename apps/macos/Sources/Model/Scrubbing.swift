@@ -19,6 +19,8 @@ import XVP
 
   var isActive: Bool { time != nil }
 
+  func toggleResume() { resumes.toggle() }
+
   func begin() {
     guard time == nil else { return }
     time = player.currentTime
@@ -37,8 +39,11 @@ import XVP
 
   func move(to target: TimeInterval) {
     guard target.isFinite, let limits else { return }
+    let next = min(max(target, limits.lowerBound), limits.upperBound)
+    // Two fingers can keep moving long after the picture reaches either end.
+    guard next != time else { return }
     begin()
-    time = min(max(target, limits.lowerBound), limits.upperBound)
+    time = next
     // One seek at a time. A new one for each move would show no picture before the end.
     guard seeking == nil else { return }
     seeking = Task {
@@ -46,18 +51,21 @@ import XVP
       var last: TimeInterval?
       while !Task.isCancelled, let time, time != last {
         last = time
+        // Keep the playhead live, but ask for at most 30 preview pictures a second.
+        let nextPreview = ContinuousClock.now + .seconds(1.0 / 30)
         try? await player.seek(to: time)
+        try? await Task.sleep(until: nextPreview, clock: .continuous)
       }
     }
   }
 
-  func end() {
+  func end(resuming: Bool = true) {
     guard let target = time else { return }
     if let origin, abs(target - origin) > 0.01 { previous = origin }
-    let resumes = resumes
+    let resumes = resumes && resuming
+    let needsSeek = player.seekTarget != nil || player.currentTime != target
     cancel()
-    // The last seek may have gone somewhere before this.
-    player.seek(to: target)
+    if needsSeek { player.seek(to: target) }
     // Play would start a film over that is at its end.
     if resumes, player.status != .ended { player.play() }
   }

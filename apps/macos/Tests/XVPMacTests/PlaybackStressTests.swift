@@ -503,6 +503,137 @@ struct PlaybackStressTests {
     }
   }
 
+  @Test func holdingTwoFingersAtTheStartSeeksOnlyOnce() async throws {
+    try await exercise { session, _ in
+      session.preferences.givesTaps = false
+      let stage = StageView(session: session)
+      @MainActor func scroll(_ phase: CGScrollPhase, _ points: Int32) throws {
+        let event = try #require(
+          CGEvent(
+            scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2,
+            wheel1: 0, wheel2: points, wheel3: 0))
+        event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Int64(phase.rawValue))
+        stage.scrollWheel(with: try #require(NSEvent(cgEvent: event)))
+      }
+
+      let events = session.player.events
+      var seeks: [Double] = []
+      let observer = Task { @MainActor in
+        for await event in events {
+          if case .seeked(let time) = event { seeks.append(time) }
+        }
+      }
+      defer { observer.cancel() }
+
+      try scroll(.began, 500)
+      for _ in 0..<100 where seeks.isEmpty { try await Task.sleep(for: .milliseconds(20)) }
+      try #require(seeks == [0])
+      for _ in 0..<24 {
+        try scroll(.changed, 8)
+        try await Task.sleep(for: .milliseconds(16))
+      }
+      try scroll(.ended, 0)
+      try await Task.sleep(for: .milliseconds(250))
+      #expect(seeks == [0])
+      #expect(!session.scrubbing.isActive && session.player.isPlaying)
+    }
+  }
+
+  @Test func quickScrubbingLimitsPreviewsButFinishesAtTheLastPoint() async throws {
+    try await exercise { session, _ in
+      let player = session.player
+      player.pause()
+      let events = player.events
+      var seeks = 0
+      let observer = Task { @MainActor in
+        for await event in events {
+          if case .seeked = event { seeks += 1 }
+        }
+      }
+      defer { observer.cancel() }
+
+      let start = ContinuousClock.now
+      for index in 0..<72 {
+        session.scrubbing.move(to: Double((index * 7) % 12))
+        try await Task.sleep(for: .milliseconds(8))
+      }
+      let elapsed = ContinuousClock.now - start
+      #expect(Duration.seconds(Double(max(0, seeks - 1)) / 30) <= elapsed)
+      session.scrubbing.move(to: 13)
+      session.scrubbing.end()
+      #expect(player.currentTime == 13)
+      for _ in 0..<100 where player.seekTarget != nil {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      #expect(player.seekTarget == nil && !player.isPlaying)
+      #expect(abs(player.currentTime - 13) < 0.1)
+    }
+  }
+
+  @Test func togglingPlaybackWhileScrubbingTakesEffectOnRelease() async throws {
+    try await exercise { session, _ in
+      for playing in [true, false] {
+        try #require(session.isPlaying == playing)
+        session.scrubbing.move(to: 4)
+        session.perform(.togglePlayback)
+        #expect(session.isPlaying != playing)
+        #expect(!session.player.isPlaying)
+        session.scrubbing.move(to: 6)
+        session.scrubbing.end()
+        #expect(session.player.isPlaying != playing)
+      }
+    }
+  }
+
+  @Test func interruptedDragsDoNotRestartPlayback() async throws {
+    try await exercise { session, host in
+      session.scrubbing.move(to: 3)
+      session.pauseUnwatched()
+      #expect(!session.scrubbing.isActive)
+      session.scrubbing.end()
+      #expect(!session.isPlaying)
+
+      session.preferences.pausesInDock = true
+      session.player.play()
+      session.scrubbing.move(to: 4)
+      let window = host.window
+      host.windowDidMiniaturize(
+        Notification(name: NSWindow.didMiniaturizeNotification, object: window))
+      #expect(!session.scrubbing.isActive)
+      session.scrubbing.end()
+      #expect(!session.isPlaying)
+      host.windowDidDeminiaturize(
+        Notification(name: NSWindow.didDeminiaturizeNotification, object: window))
+      #expect(session.isPlaying)
+
+      session.preferences.pausesUnwatched = false
+      session.scrubbing.move(to: 5)
+      session.pauseUnwatched()
+      #expect(!session.scrubbing.isActive && session.isPlaying)
+      session.scrubbing.move(to: 6)
+      session.close()
+      #expect(!session.scrubbing.isActive && !session.isPlaying)
+    }
+  }
+
+  @Test func aSleepTimerThatFiredInTheDockKeepsTheMoviePaused() async throws {
+    try await exercise { session, host in
+      session.preferences.pausesInDock = true
+      session.setSleep(.after(0.2))
+      session.scrubbing.move(to: 4)
+      host.windowDidMiniaturize(
+        Notification(name: NSWindow.didMiniaturizeNotification, object: host.window))
+      try #require(!session.isPlaying)
+      for _ in 0..<100 where session.sleep != nil {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      try #require(session.sleep == nil)
+      host.windowDidDeminiaturize(
+        Notification(name: NSWindow.didDeminiaturizeNotification, object: host.window))
+      #expect(!session.isPlaying)
+    }
+  }
+
   @Test func keyboardAndScrubbing() async throws {
     try await exercise { session, host in
       @MainActor func key(_ value: String, repeating: Bool = false) throws {
