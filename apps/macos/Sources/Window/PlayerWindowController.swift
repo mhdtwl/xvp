@@ -286,7 +286,9 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     case .half: picture.width / 2
     case .actual: picture.width
     case .double: picture.width * 2
-    case .fit: WindowGeometry.fit(windowShape ?? picture, in: screen.size).width
+    case .fit:
+      WindowGeometry.largestWindow(for: picture, hasPanel: session.panel != nil, in: screen.size)
+        .width
     case .larger: window.frame.width * 1.15
     case .smaller: window.frame.width / 1.15
     }
@@ -454,10 +456,9 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
   /// The green button makes the window as large as the screen allows.
   func windowWillUseStandardFrame(_ window: NSWindow, defaultFrame: NSRect) -> NSRect {
     guard let shape else { return defaultFrame }
-    let ratio = WindowGeometry.windowShape(
+    let size = WindowGeometry.largestWindow(
       for: shape, hasPanel: session.panel != nil, in: defaultFrame.size)
-    return WindowGeometry.center(
-      WindowGeometry.fit(ratio, in: defaultFrame.size), on: defaultFrame.center, in: defaultFrame)
+    return WindowGeometry.center(size, on: defaultFrame.center, in: defaultFrame)
   }
 
   func windowWillEnterFullScreen(_ notification: Notification) {

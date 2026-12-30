@@ -6,6 +6,22 @@ import VideoToolbox
 @testable import MacUI
 
 @Suite(.serialized) struct NativePresentationTests {
+  @Test func zoomDoesNotRoundAwayTheLastPointOfThePanelOrControls() {
+    for (screenWidth, screenHeight, filmWidth) in [
+      (360, 640, 1144), (516, 810, 1640), (616, 320, 2312), (616, 340, 2312),
+      (900, 1440, 5064), (940, 1880, 5288),
+    ] {
+      let size = WindowGeometry.largestWindow(
+        for: CGSize(width: filmWidth, height: 1080), hasPanel: true,
+        in: CGSize(width: screenWidth, height: screenHeight))
+      #expect(
+        size.width >= WindowGeometry.least.width && size.height >= WindowGeometry.least.height)
+      #expect(
+        size.width >= WindowGeometry.widthWithPanel || size.height >= WindowGeometry.heightWithPanel
+      )
+    }
+  }
+
   @Test func unusualMoviesKeepTheWindowAndItsControlsOnScreen() {
     for screen in [
       CGRect(x: -720, y: -120, width: 720, height: 1280),

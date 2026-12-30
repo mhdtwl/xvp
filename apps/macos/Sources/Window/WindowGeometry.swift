@@ -47,6 +47,13 @@ nonisolated enum WindowGeometry {
     )
   }
 
+  static func largestWindow(for picture: CGSize, hasPanel: Bool, in limit: CGSize) -> CGSize {
+    let shape = windowShape(for: picture, hasPanel: hasPanel, in: limit)
+    let most = fit(shape, in: limit)
+    let least = minimum(for: shape, hasPanel: hasPanel)
+    return CGSize(width: max(most.width, least.width), height: max(most.height, least.height))
+  }
+
   /// A new window: one point for each pixel of the picture, and never more than most of the
   /// screen, so that it still looks like a window.
   static func opening(_ picture: CGSize, screen: CGRect) -> CGRect {
@@ -93,8 +100,7 @@ nonisolated enum WindowGeometry {
     let least = minimum(for: picture)
     if size.width < least.width || size.height < least.height { return least }
     if size.width <= screen.width && size.height <= screen.height { return size }
-    let most = fit(picture, in: screen.size)
-    return CGSize(width: max(most.width, least.width), height: max(most.height, least.height))
+    return largestWindow(for: picture, hasPanel: false, in: screen.size)
   }
 
   /// Around a point, and moved as far as needed to be on the screen.
