@@ -36,28 +36,7 @@ struct PlayerScreen: View {
           }
       }
       if session.player.pictureInPicture.isActive {
-        ZStack {
-          Color.black
-          VStack(spacing: 16) {
-            Image(systemName: "pip").font(.system(size: 42, weight: .light)).accessibilityHidden(
-              true)
-            Button(String(localized: .macReturnToWindow), systemImage: "pip.exit") {
-              session.player.pictureInPicture.stop()
-            }
-            .buttonStyle(.bordered).controlSize(.large)
-            if !session.player.searchableCues.isEmpty
-              || session.player.secondarySubtitleTrack != nil
-            {
-              Text(.macPreviewNotAvailable).font(.callout).multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-              Text(
-                (session.player.cues + session.player.secondaryCues).map(\.text).joined(
-                  separator: "\n")
-              )
-              .multilineTextAlignment(.center).lineLimit(4)
-            }
-          }.padding(.horizontal, 18).padding(.bottom, 72)
-        }
+        PictureReturn(session: session)
       }
       TitleBackground(chrome: session.chrome)
       if let failure = session.failure { FailureView(session: session, error: failure) }
@@ -93,6 +72,55 @@ struct PlayerScreen: View {
     }
     .modifier(SessionAlerts(session: session))
     .modifier(MediaDrop(session: session))
+  }
+}
+
+/// Leave the return button reachable when the panel or the controls move.
+private struct PictureReturn: View {
+  let session: Session
+  @Environment(\.titleBarHeight) private var titleBar
+
+  var body: some View {
+    GeometryReader { area in
+      let panel = session.panel != nil
+      let stacked = panel && PanelLayer.subtitleInset(in: area.size.width) == 0
+      let controls = session.chrome.isVisible ? session.controlsFrame : nil
+      let above = max(0, (controls?.minY ?? area.size.height) - titleBar)
+      let below = area.size.height - (controls?.maxY ?? area.size.height)
+      let height = stacked ? PanelLayer.returnHeight : max(above, below)
+      let player = session.player
+      let hasCaptions = !player.searchableCues.isEmpty || player.secondarySubtitleTrack != nil
+      let captions = Text((player.cues + player.secondaryCues).map(\.text).joined(separator: "\n"))
+        .multilineTextAlignment(.center)
+      let button = Button(String(localized: .macReturnToWindow), systemImage: "pip.exit") {
+        player.pictureInPicture.stop()
+      }.buttonStyle(.bordered)
+      ViewThatFits(in: .vertical) {
+        VStack(spacing: 16) {
+          Image(systemName: "pip").font(.system(size: 42, weight: .light)).accessibilityHidden(true)
+          button.controlSize(.large)
+          if hasCaptions {
+            Text(.macPreviewNotAvailable).font(.callout).multilineTextAlignment(.center)
+              .foregroundStyle(.secondary)
+            captions.lineLimit(4)
+          }
+        }
+        .padding(.vertical, Layout.margin)
+        if hasCaptions {
+          VStack(spacing: 6) {
+            button
+            captions.lineLimit(2, reservesSpace: true)
+          }.padding(.vertical, 4)
+        }
+        button.controlSize(.small)
+      }
+      .padding(.horizontal, Layout.margin)
+      .frame(maxWidth: .infinity)
+      .frame(height: height)
+      .padding(.trailing, panel && !stacked ? PanelLayer.width : 0)
+      .padding(.top, stacked || above >= below ? titleBar : area.size.height - below)
+    }
+    .background(.black)
   }
 }
 

@@ -9,6 +9,7 @@ struct PanelLayer: View {
 
   /// With its distance to the edge of the window.
   static let width: CGFloat = 316
+  static let returnHeight: CGFloat = 44
 
   /// Whether the panel and the controls have room next to each other. Otherwise the panel
   /// stands on the controls, and the window sees to it that it is high enough.
@@ -55,6 +56,9 @@ struct PanelLayer: View {
     let top = titleBar + Layout.margin
     guard !Self.fitsBesideControls(in: area.width) else { return (top, Layout.margin) }
     let bottom = (session.controlsFrame?.height ?? 0) + 2 * Layout.margin
+    if session.player.pictureInPicture.isActive {
+      return (Self.subtitleInset(in: area.width) == 0 ? top + Self.returnHeight : top, bottom)
+    }
     // In a portrait film, leave two lines below the panel and the second language above it.
     guard Self.subtitleInset(in: area.width) == 0, !session.isMusic,
       session.player.selectedSubtitleTrack != nil

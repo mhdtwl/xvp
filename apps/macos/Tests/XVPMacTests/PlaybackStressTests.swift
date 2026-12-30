@@ -9,6 +9,68 @@ import Testing
 /// Run with a newline-separated list of local, seekable movies longer than 15 seconds.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["XVP_STRESS_FILES"] != nil))
 struct PlaybackStressTests {
+  @Test func pictureInPictureReturnStaysReachable() async throws {
+    try await exercise { session, host in
+      session.chrome.hold(.keyboard, true)
+      let canvas = NSHostingView(
+        rootView: PlayerScreen(session: session).environment(\.accessibilityEnabled, true))
+      canvas.sizingOptions = []
+      host.window.contentView = canvas
+      let player = session.player
+      let captions = try await player.addSubtitles(
+        Data("1\n00:00:00,000 --> 01:00:00,000\nHello.\nA second line.\n\n".utf8),
+        label: "", language: "en")
+      session.choose(subtitles: captions, quietly: true)
+      let pip = player.pictureInPicture
+      for _ in 0..<100 where !pip.isPossible { try await Task.sleep(for: .milliseconds(50)) }
+      try #require(pip.isPossible)
+      pip.start()
+      defer { pip.stop() }
+      try await Task.sleep(for: .seconds(1))
+      try #require(pip.isActive)
+      for (width, height) in [
+        (340, 192), (604, 340), (615, 346), (616, 346), (960, 540), (360, 640),
+      ] {
+        if width == 360 {
+          session.turn(clockwise: true)
+          try await Task.sleep(for: .milliseconds(500))
+        }
+        session.panel = width > 340 ? .audio : nil
+        host.window.setContentSize(CGSize(width: width, height: height))
+        host.window.center()
+        for y in [0.0, 0.5, 1.0] {
+          session.preferences.controllerPlace = CGPoint(x: 0.5, y: y)
+          try await Task.sleep(for: .milliseconds(400))
+          if let folder = ProcessInfo.processInfo.environment["XVP_CAPTURE"] {
+            try await capture(
+              host.window, name: "Return-\(width)-\(Int(2*y))", in: URL(filePath: folder))
+          }
+          let elements = (canvas.accessibilityChildren() ?? []).map { $0 as AnyObject }
+          let controls = try #require(
+            elements.first {
+              $0.accessibilityLabel?() == String(localized: .macControls)
+            }?.accessibilityFrame?())
+          let button = try #require(
+            elements.first {
+              $0.accessibilityLabel?() == String(localized: .macReturnToWindow)
+            }?.accessibilityFrame?())
+          #expect(host.window.frame.contains(button))
+          #expect(button.maxY <= host.window.frame.maxY - host.window.titleBarHeight)
+          #expect(!button.intersects(controls))
+          if let picker = elements.first(where: { $0.accessibilityRole?() == .radioGroup })?
+            .accessibilityFrame?()
+          {
+            if width == 360 {
+              #expect(button.minY > picker.maxY)
+            } else {
+              #expect(button.maxX < picker.minX || button.minX > picker.maxX)
+            }
+          }
+        }
+      }
+    }
+  }
+
   @Test func resumeActionAvoidsMovedControls() async throws {
     try await exercise { session, host in
       session.player.pause()
