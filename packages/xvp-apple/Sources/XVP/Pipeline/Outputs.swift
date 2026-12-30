@@ -14,6 +14,16 @@ struct Screen: @unchecked Sendable {
 
 /// Apple's renderers and the clock that they follow. Only the pipeline uses it.
 final class Outputs {
+  #if os(macOS)
+    // Quick Look cannot create an audio renderer. Adding one to the clock raises an exception.
+    static let inQuickLook = isFilePreview(
+      Bundle.main.object(forInfoDictionaryKey: "NSExtension") as? [String: Any])
+
+    static func isFilePreview(_ info: [String: Any]?) -> Bool {
+      info?["NSExtensionPointIdentifier"] as? String == "com.apple.quicklook.preview"
+    }
+  #endif
+
   enum Trouble: Sendable {
     /// The system made an output drop what it had.
     case lost(Lane)
@@ -303,6 +313,9 @@ final class Outputs {
         for see in Self.pictureObservers.withLock({ Array($0.values) }) { see(sample, clock) }
       #endif
     case .sound:
+      #if os(macOS)
+        if Self.inQuickLook { return }
+      #endif
       (sounds ?? attachSound()).enqueue(sample)
       soundEnd = sample.outputPresentationTimeStamp + sample.outputDuration
       #if DEBUG

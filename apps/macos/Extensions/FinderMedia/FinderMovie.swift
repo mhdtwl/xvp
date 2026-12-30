@@ -16,7 +16,9 @@ import XVP
     let current = request
     try Self.check(url)
     do {
-      try await player.open(url)
+      var options = PlaybackOptions()
+      options.route = .engine
+      try await player.open(url, options: options)
       try Task.checkCancellation()
       guard request == current else { throw CancellationError() }
       guard let size = player.pictureSize, size.width > 0, size.height > 0 else {
