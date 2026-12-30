@@ -61,6 +61,8 @@ Record a letter shortcut in **Settings › Playback Shortcuts**. You can include
 
 On a trackpad, two fingers change the volume or move through the film. A pinch changes the size of the window, and a double tap with two fingers makes it as large as the screen. In full screen, a pinch enlarges the picture instead, and a drag moves it. Hold the forward button to play fast, and press harder to play faster.
 
+Click the time on the right to switch between the length and the time left. For local movies with a single video track and a readable sample timeline, click the elapsed time to see the current frame and the total number of frames. The first frame is zero. Click again to return to time. Control-click the elapsed value or press <kbd>⌘J</kbd> to go to a time.
+
 Drag farther above or below the timeline for finer control. Press <kbd>⌥⌘J</kbd> to return to the position before a jump. Once a loop is set, drag either end to change it.
 
 A drag on the timeline rests at chapters, and a pinch at round sizes. The trackpad taps your finger when that happens. Hold <kbd>⌘</kbd> to move without these stops, or turn the taps off in the settings.

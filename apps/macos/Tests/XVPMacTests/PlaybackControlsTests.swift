@@ -4,6 +4,31 @@ import Testing
 @testable import MacUI
 
 struct PlaybackControlsTests {
+  @Test func framesFollowThePictureRatherThanAnAverageRate() async throws {
+    let clips = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .appending(path: "../../../../testdata").standardizedFileURL
+    for (name, count) in [("Clip.mp4", 96), ("Camera.mov", 50), ("Variable.mp4", 8)] {
+      let loaded = try await FrameIndex(clips.appending(path: name))
+      let frames = try #require(loaded)
+      #expect(frames.count == count)
+      #expect(await frames.number(at: 0) == 0)
+      #expect(await frames.number(at: 999) == count - 1)
+      if name == "Variable.mp4" {
+        for (frame, time) in [(0, 0.039), (1, 0.04), (1, 0.15), (2, 0.16), (3, 0.24), (4, 0.40)] {
+          #expect(await frames.number(at: time) == frame)
+        }
+      } else {
+        for n in (0..<count).reversed() {
+          let rate = name == "Clip.mp4" ? 24.0 : 25.0
+          #expect(await frames.number(at: Double(n) / rate) == n)
+        }
+      }
+    }
+    let remote = try #require(URL(string: "https://example.org/film.mp4"))
+    let unsupported = try await FrameIndex(remote)
+    #expect(unsupported == nil)
+  }
+
   @Test func networkHistoryIsBoundedAndLeavesGaps() {
     var history = NetworkHistory()
     for i in 0..<10000 {

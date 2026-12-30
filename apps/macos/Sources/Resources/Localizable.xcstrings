@@ -8670,6 +8670,96 @@
           }
         }
       }
+    },
+    "mac.showFrameNumbers": {
+      "comment": "Mac interface, ControllerView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Frame Numbers"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار أرقام الإطارات"
+          }
+        }
+      }
+    },
+    "mac.showElapsedTime": {
+      "comment": "Mac interface, ControllerView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Elapsed Time"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار الوقت المنقضي"
+          }
+        }
+      }
+    },
+    "mac.framePosition": {
+      "comment": "Mac interface, ControllerView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Frame"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإطار الحالي"
+          }
+        }
+      }
+    },
+    "mac.totalFrames": {
+      "comment": "Mac interface, ControllerView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total Frames"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجمالي الإطارات"
+          }
+        }
+      }
+    },
+    "mac.frameNumber": {
+      "comment": "Mac interface, ControllerView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ F"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ إطار"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

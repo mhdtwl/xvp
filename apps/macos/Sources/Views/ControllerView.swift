@@ -380,11 +380,18 @@ private struct TimeRow: View {
           .help(String(localized: .macPrivateWindow))
       }
       if !session.isBroadcast {
-        ElapsedTime(session: session)
+        ElapsedTime(session: session, frames: frames)
         TimelineBar(session: session)
       }
       if !player.isLive {
-        RemainingTime(session: session)
+        if let frames, session.showsFrames {
+          Text(.macFrameNumber(frames.count.formatted(.number.grouping(.never))))
+            .fixedSize()
+            .accessibilityLabel(String(localized: .macTotalFrames))
+            .accessibilityValue(frames.count.formatted())
+        } else {
+          RemainingTime(session: session)
+        }
       } else if player.timeline == nil {
         LiveLabel(symbol: "circle.fill", isAtEdge: true)
       } else {
@@ -397,6 +404,10 @@ private struct TimeRow: View {
     .font(.subheadline.weight(.medium).monospacedDigit())
   }
 
+  private var frames: FrameIndex? {
+    session.player.isLive || session.isMusic ? nil : session.frameIndex
+  }
+
   /// Whether the source said by now if it has a timeline.
   private var isKnown: Bool {
     if session.player.isLive { return session.keepsPast != nil }
@@ -406,21 +417,61 @@ private struct TimeRow: View {
 
 private struct ElapsedTime: View {
   let session: Session
+  let frames: FrameIndex?
   @State private var second: TimeInterval?
 
   var body: some View {
     let player = session.player
-    let time = session.scrubbing.time ?? second ?? player.clock.time
+    Group {
+      if let frames, session.showsFrames {
+        FramePosition(session: session, frames: frames)
+      } else {
+        let time = session.scrubbing.time ?? second ?? player.clock.time
+        Button {
+          if frames == nil { session.asksForTime = true } else { session.showsFrames = true }
+        } label: {
+          Text(Timecode.text(time, in: player.duration))
+        }
+        .help(String(localized: frames == nil ? .macGoToTime : .macShowFrameNumbers))
+        .accessibilityLabel(String(localized: .macPosition))
+        .accessibilityValue(Timecode.spoken(time))
+        .background { ClockWatch(clock: player.clock, step: 1, time: $second) }
+      }
+    }
+    .buttonStyle(.plain)
+    .disabled(!session.canSeek)
+    .frame(minWidth: 34, alignment: .trailing)
+    .fixedSize()
+    .contextMenu {
+      Button(String(localized: .macGoToTime)) { session.asksForTime = true }
+    }
+    .accessibilityAction(named: Text(.macGoToTime)) { session.asksForTime = true }
+  }
+}
+
+private struct FramePosition: View {
+  let session: Session
+  let frames: FrameIndex
+  @State private var number: Int?
+
+  var body: some View {
+    let time = session.scrubbing.time ?? session.player.clock.time
+    let value = number?.formatted(.number.grouping(.never)) ?? "–"
     Button {
-      session.asksForTime = true
+      session.showsFrames = false
     } label: {
-      Text(Timecode.text(time, in: player.duration))
-    }.buttonStyle(.plain).disabled(!session.canSeek).help(String(localized: .macGoToTime))
-      .frame(minWidth: 34, alignment: .trailing)
-      .fixedSize()
-      .accessibilityLabel(String(localized: .macPosition))
-      .accessibilityValue(Timecode.spoken(time))
-      .background { ClockWatch(clock: player.clock, step: 1, time: $second) }
+      // The timeline must not move under the pointer at powers of ten.
+      Text(.macFrameNumber(frames.count.formatted(.number.grouping(.never)))).hidden()
+        .overlay(alignment: .trailing) { Text(.macFrameNumber(value)) }
+        .contentShape(.rect)
+    }
+    .help(String(localized: .macShowElapsedTime))
+    .accessibilityLabel(String(localized: .macFramePosition))
+    .accessibilityValue(number?.formatted() ?? String(localized: .macLoading))
+    .task(id: time) {
+      let frame = await frames.number(at: time)
+      if !Task.isCancelled { number = frame }
+    }
   }
 }
 

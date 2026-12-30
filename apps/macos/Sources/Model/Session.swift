@@ -84,6 +84,8 @@ import XVP
   var picture = PictureSettings()
   var problem: Problem?
   var asksForTime = false
+  var showsFrames = false
+  var frameIndex: FrameIndex?
   var pendingMarker: PendingMarker?
   @ObservationIgnored private(set) var playlistID = UUID()
   /// The subtitles that the viewer wants to have translated.
@@ -447,6 +449,8 @@ import XVP
     leavePlace()
     scrubbing.cancel()
     scrubbing.previous = nil
+    showsFrames = false
+    frameIndex = nil
     if sleep?.stopsThisItem == true { setSleep(nil) }
     wantsLineSearch = false
     pendingMarker = nil

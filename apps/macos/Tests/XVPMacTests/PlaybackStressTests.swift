@@ -8,6 +8,33 @@ import Testing
 /// Run with a newline-separated list of local, seekable movies longer than 15 seconds.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["XVP_STRESS_FILES"] != nil))
 struct PlaybackStressTests {
+  @Test func frameDisplayFollowsSteppingAndResetsBetweenFilms() async throws {
+    try await exercise { session, host in
+      session.player.pause()
+      session.chrome.hold(.keyboard, true)
+      host.window.setContentSize(CGSize(width: 340, height: 210))
+      for _ in 0..<100 where session.frameIndex == nil {
+        try await Task.sleep(for: .milliseconds(30))
+      }
+      let frames = try #require(session.frameIndex)
+      let preference = session.preferences.showsRemaining
+      for _ in 0..<40 {
+        session.showsFrames.toggle()
+        try await Task.sleep(for: .milliseconds(12))
+      }
+      session.showsFrames = true
+      let start = try #require(await frames.number(at: session.player.currentTime))
+      let next = try #require(try await session.player.step(.forward))
+      #expect(await frames.number(at: next) == start + 1)
+      #expect(!session.isPlaying && session.preferences.showsRemaining == preference)
+      let controls = try #require(session.controlsFrame)
+      #expect(host.window.contentView?.bounds.contains(controls) == true)
+      session.open([movies.last ?? movies[0]])
+      try await ready(session, movies.last ?? movies[0])
+      #expect(!session.showsFrames)
+    }
+  }
+
   private var movies: [URL] {
     (ProcessInfo.processInfo.environment["XVP_STRESS_FILES"] ?? "").split(separator: "\n")
       .map { URL(filePath: String($0)) }

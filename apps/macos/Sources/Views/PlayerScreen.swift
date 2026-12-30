@@ -89,6 +89,11 @@ struct PlayerScreen: View {
     .onChange(of: session.preferences.skip, initial: true) { _, seconds in
       session.player.skipInterval = Double(seconds)
     }
+    .task(id: session.queue.currentItem?.id) {
+      guard let url = session.url, url.isFileURL, !MediaFiles.isAudio(url) else { return }
+      let frames = try? await FrameIndex(url)
+      if !Task.isCancelled && session.url == url { session.frameIndex = frames }
+    }
     .modifier(SessionAlerts(session: session))
     .modifier(MediaDrop(session: session))
   }
