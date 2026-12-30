@@ -1,6 +1,6 @@
 import type { Playback, PlayerEvents, XvpPlayer } from '../sdk'
 import { clock } from './clock'
-import { readCues } from './cues'
+import { readChapters } from './cues'
 import { address, face, h, hide, icon, write } from './dom'
 import { Engine } from './engine'
 import { Fullscreen } from './fullscreen'
@@ -143,7 +143,7 @@ export class Interface {
       changed: refresh,
     })
     this.menu = new Menu(view, words, () => this.settings.root(), refresh)
-    this.full = new Fullscreen(view.stage, {
+    this.full = new Fullscreen(element, view.stage, {
       wide: () => {
         const { width = 0, height = 0 } = media.now ?? {}
         // Most pictures are, so do not wait for the first.
@@ -294,9 +294,9 @@ export class Interface {
     if (!address(chapters)) return
     try {
       const answer = await fetch(chapters, { signal: this.life.signal })
-      const cues = answer.ok ? readCues(await answer.text()) : []
-      if (turn !== this.media.turn || item !== this.media.item || !cues.length) return
-      this.chapters = cues.map(({ start, text }) => ({ start, title: text }))
+      const named = answer.ok ? readChapters(await answer.text()) : []
+      if (turn !== this.media.turn || item !== this.media.item || !named.length) return
+      this.chapters = named
       this.mark()
       this.refresh()
     } catch {

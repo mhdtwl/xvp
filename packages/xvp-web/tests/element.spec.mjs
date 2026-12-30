@@ -922,6 +922,11 @@ test('it keeps its design, keys and fullscreen in another window', async ({ page
   await expect.poll(full).toBe('xvp-player')
   await page.keyboard.press('f')
   await expect.poll(full).toBe(undefined)
+  // The page can start it there too, and the player leaves it.
+  await page.evaluate(() => window.moving.requestFullscreen())
+  await expect.poll(full).toBe('xvp-player')
+  await page.keyboard.press('f')
+  await expect.poll(full).toBe(undefined)
 
   // It returns, and shares its sheet with the other player again.
   await page.evaluate(() => document.querySelector('main').prepend(window.moving))
@@ -953,6 +958,38 @@ test('it keeps its design, keys and fullscreen in another window', async ({ page
   await expect.poll(now).toBe('paused')
   await move(true)
   await expect.poll(now).toBe('playing')
+})
+
+test('a page starts fullscreen on the element, and the player leaves it', async ({ page }) => {
+  await place(
+    page,
+    `<xvp-player src="${host.url}/a.mp4" style="--xvp-radius: 20px"></xvp-player>
+    <button id="large" onclick="document.querySelector('xvp-player').requestFullscreen()"></button>`,
+  )
+  await page.locator('#start').click()
+  const full = () => page.evaluate(() => document.fullscreenElement?.localName)
+  // Safari puts a button of its own there on an iPad.
+  const room = () =>
+    page.evaluate(() => {
+      window.part('#stage').classList.add('ipad')
+      return getComputedStyle(window.part('#top')).paddingInlineStart
+    })
+  const enter = page.getByRole('button', { name: 'Enter fullscreen' })
+  const leave = page.getByRole('button', { name: 'Exit fullscreen' })
+  for (const go of [() => leave.click(), () => page.keyboard.press('f')]) {
+    await page.locator('#large').click()
+    await expect.poll(full).toBe('xvp-player')
+    await page.locator('#stage').hover({ position: { x: 40, y: 90 } })
+    await expect(leave).toBeVisible()
+    expect(await ask(page, (player) => getComputedStyle(player).borderRadius)).toBe('0px')
+    expect(await room()).toBe('72px')
+    await page.locator('#stage').focus()
+    await go()
+    await expect.poll(full).toBe(undefined)
+    await page.locator('#stage').hover({ position: { x: 40, y: 90 } })
+    await expect(enter).toBeVisible()
+    expect(await room()).not.toBe('72px')
+  }
 })
 
 test('a video that starts by itself is silent until someone wants the sound', async ({ page }) => {
