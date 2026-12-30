@@ -869,6 +869,75 @@ test('it plays on while it moves, and stops when it leaves', async ({ page }) =>
   await expect.poll(() => state(page)).toBe('playing')
 })
 
+test('it keeps its design, keys and fullscreen in another window', async ({ page }) => {
+  await place(
+    page,
+    `<xvp-player keys="page" src="${host.url}/a.mp4"></xvp-player><xvp-player></xvp-player>
+    <iframe width="500" height="300"></iframe>`,
+  )
+  await page.locator('#start').first().click()
+  const now = () => page.evaluate(() => window.moving.state)
+  const look = () =>
+    page.evaluate(() => {
+      const { shadowRoot } = window.moving
+      const { position, backgroundColor } = getComputedStyle(shadowRoot.querySelector('#stage'))
+      return [shadowRoot.adoptedStyleSheets.length, position, backgroundColor]
+    })
+  await page.evaluate(() => (window.moving = document.querySelector('xvp-player')))
+  await expect.poll(now).toBe('playing')
+  const design = [1, 'absolute', 'rgb(0, 0, 0)']
+  expect(await look()).toEqual(design)
+
+  await page.evaluate(() => {
+    const { contentDocument } = document.querySelector('iframe')
+    contentDocument.body.append(window.moving, contentDocument.createElement('input'))
+  })
+  expect(await look()).toEqual(design)
+  await page.waitForTimeout(300)
+  expect(await now()).toBe('playing')
+
+  // The keys of that window reach the player, except from where someone writes.
+  const frame = page.frameLocator('iframe')
+  const input = frame.locator('body > input')
+  await input.press('k')
+  expect(await now()).toBe('playing')
+  // A press beside the menu closes it, and the focus stays there.
+  await frame.locator('#stage').hover({ position: { x: 40, y: 90 } })
+  await frame.locator('#settings').click()
+  await expect(frame.locator('#menu')).toBeVisible()
+  await input.click()
+  await expect(frame.locator('#menu')).toBeHidden()
+  await expect(input).toBeFocused()
+  await input.evaluate((element) => element.blur())
+  await page.keyboard.press('k')
+  await expect.poll(now).toBe('paused')
+  await page.keyboard.press('k')
+  await expect.poll(now).toBe('playing')
+
+  const full = () =>
+    page.evaluate(
+      () => document.querySelector('iframe').contentDocument.fullscreenElement?.localName,
+    )
+  await page.keyboard.press('f')
+  await expect.poll(full).toBe('xvp-player')
+  await page.keyboard.press('f')
+  await expect.poll(full).toBe(undefined)
+
+  // It returns, and shares its sheet with the other player again.
+  await page.evaluate(() => document.querySelector('main').prepend(window.moving))
+  expect(await look()).toEqual(design)
+  await page.waitForTimeout(300)
+  expect(await now()).toBe('playing')
+  const shared = () =>
+    page.evaluate(() => {
+      const [one, two] = document.querySelectorAll('xvp-player')
+      return one.shadowRoot.adoptedStyleSheets[0] === two.shadowRoot.adoptedStyleSheets[0]
+    })
+  expect(await shared()).toBe(true)
+  await page.locator('#stage').first().press('k')
+  await expect.poll(now).toBe('paused')
+})
+
 test('a video that starts by itself is silent until someone wants the sound', async ({ page }) => {
   await place(page, `<xvp-player autoplay loop src="${host.url}/clip.mp4"></xvp-player>`)
   await page.waitForTimeout(800)

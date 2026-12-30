@@ -63,6 +63,7 @@ export class Interface {
   private readonly commands: Commands
   private readonly touch = matchMedia(TOUCH)
   private readonly life = new AbortController()
+  private window = new AbortController()
 
   private words = new Words('en')
   private keys = 'inside'
@@ -164,6 +165,7 @@ export class Interface {
     this.commands = this.command()
     new Surface(view.surface, view.stage, this.gestures())
     this.listen()
+    this.arrive()
     this.watch()
     this.restore()
     this.configure()
@@ -377,9 +379,19 @@ export class Interface {
     for (const type of ['pointerenter', 'touchstart', 'focusin'])
       element.addEventListener(type, reach, { signal, passive: true })
 
-    const key = (event: KeyboardEvent) => this.key(event)
-    element.addEventListener('keydown', key, { signal })
-    addEventListener('keydown', key, { signal })
+    element.addEventListener('keydown', (event) => this.key(event), { signal })
+  }
+
+  /** Listen to the window that the player is in. A page can move it to another one. */
+  arrive() {
+    const { ownerDocument } = this.element
+    const { defaultView } = ownerDocument
+    if (!defaultView) return
+    this.window.abort()
+    const { signal } = (this.window = new AbortController())
+    defaultView.addEventListener('keydown', (event) => this.key(event), { signal })
+    ownerDocument.addEventListener('visibilitychange', () => this.hidden(), { signal })
+    this.menu.listen(defaultView, signal)
   }
 
   /** Follow the size of the player, its place on the page, and the page itself. */
@@ -419,7 +431,6 @@ export class Interface {
     // Safari puts a button of its own over an iPad's fullscreen.
     const { vendor, maxTouchPoints } = navigator
     view.stage.classList.toggle('ipad', vendor.startsWith('Apple') && maxTouchPoints > 1)
-    document.addEventListener('visibilitychange', () => this.hidden(), { signal })
     // The browser can keep the page, and show it again much later.
     addEventListener('pagehide', () => this.media.pause(), { signal })
   }
@@ -448,7 +459,7 @@ export class Interface {
    * nobody misses a silent one. */
   private hidden() {
     const { media, level, touch } = this
-    if (!document.hidden) {
+    if (!this.element.ownerDocument.hidden) {
       if (this.waiting) media.play()
       this.waiting = false
       return
@@ -463,7 +474,7 @@ export class Interface {
     const { view, element, keys } = this
     const inside = event.composedPath().includes(element)
     // The listener of the window hears every key a second time.
-    if (inside === (event.currentTarget === window)) return
+    if (inside !== (event.currentTarget === element)) return
     if (keys === 'none' || (!inside && keys !== 'page') || this.bare) return
     if (view.shortcuts.open || this.media.stage === 'empty') return
     if (!inside && (event.target as Element).closest?.('dialog, [role="dialog"]')) return
@@ -730,7 +741,11 @@ export class Interface {
     if (menu.contains(from) || (from.getClientRects().length && !from.matches(':disabled'))) return
     const root = stage.getRootNode() as ShadowRoot
     // The page can have moved it meanwhile.
-    if (root.activeElement !== from && document.activeElement !== document.body) return
+    if (
+      root.activeElement !== from &&
+      stage.ownerDocument.activeElement !== stage.ownerDocument.body
+    )
+      return
     play.focus({ preventScroll: true })
     // The controls can be away, too.
     if (root.activeElement !== play) stage.focus({ preventScroll: true })
@@ -989,6 +1004,7 @@ export class Interface {
     this.menu.destroy()
     this.full.close()
     this.life.abort()
+    this.window.abort()
     this.song.close()
     this.subtitles.offer([])
     this.engine.close()
