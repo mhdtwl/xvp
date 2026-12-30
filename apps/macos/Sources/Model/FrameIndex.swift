@@ -5,10 +5,14 @@ actor FrameIndex {
   private let asset: AVURLAsset
   private let track: AVAssetTrack
   private let mapping: CMTimeMapping
-  private let first: Int
+
+  // Walking to the first sample on every clock tick gets slower as the movie plays.
+  // Keep one timestamp per block and only walk within the block under the playhead.
+  private static let block = 128
+  private let starts: [CMTime]
   nonisolated let count: Int
 
-  init?(_ url: URL) async throws {
+  @concurrent init?(_ url: URL) async throws {
     guard url.isFileURL else { return nil }
     let asset = AVURLAsset(url: url)
     let tracks = try await asset.loadTracks(withMediaType: .video)
@@ -18,16 +22,30 @@ actor FrameIndex {
     // A cut or repeated part has no single offset into the track.
     guard edits.count == 1, let mapping = edits.first?.timeMapping,
       mapping.source.duration > .zero, mapping.target.duration > .zero,
-      let start = Self.ordinal(at: mapping.source.start, in: track),
-      let last = Self.ordinal(
-        at: mapping.source.end - CMTime(value: 1, timescale: 1_000_000), in: track),
-      last >= start
+      mapping.source.end.isNumeric, mapping.target.end.isNumeric,
+      let cursor = track.makeSampleCursor(presentationTimeStamp: mapping.source.start)
     else { return nil }
+
+    var starts: [CMTime] = []
+    var last = 0
+    while cursor.presentationTimeStamp < mapping.source.end {
+      try Task.checkCancellation()
+      starts.append(cursor.presentationTimeStamp)
+      let moved = cursor.stepInPresentationOrder(byCount: Int64(Self.block))
+      last += Int(moved)
+      if moved < Self.block { break }
+    }
+    guard !starts.isEmpty else { return nil }
+    // A final step can land beyond the visible part of a trimmed track.
+    while cursor.presentationTimeStamp >= mapping.source.end {
+      guard cursor.stepInPresentationOrder(byCount: -1) == -1 else { return nil }
+      last -= 1
+    }
     self.asset = asset
     self.track = track
     self.mapping = mapping
-    first = start
-    count = last - start + 1
+    self.starts = starts
+    count = last + 1
   }
 
   func number(at time: TimeInterval) -> Int? {
@@ -38,15 +56,23 @@ actor FrameIndex {
     let source = CMTimeMapTimeFromRangeToRange(
       position, fromRange: mapping.target, toRange: mapping.source)
     // The player can round a sample timestamp to the preceding microsecond.
-    guard let frame = Self.ordinal(at: source + CMTime(value: 1, timescale: 1_000_000), in: track)
-    else { return nil }
-    return min(count - 1, max(0, frame - first))
-  }
-
-  private static func ordinal(at time: CMTime, in track: AVAssetTrack) -> Int? {
-    guard let cursor = track.makeSampleCursor(presentationTimeStamp: time) else { return nil }
-    let limit = Int64(Int32.max)
-    let moved = cursor.stepInPresentationOrder(byCount: -limit)
-    return moved > -limit && moved <= 0 ? Int(-moved) : nil
+    let target = source + CMTime(value: 1, timescale: 1_000_000)
+    var lower = 0
+    var upper = starts.count
+    while lower + 1 < upper {
+      let middle = (lower + upper) / 2
+      if starts[middle] <= target { lower = middle } else { upper = middle }
+    }
+    guard let cursor = track.makeSampleCursor(presentationTimeStamp: starts[lower]) else {
+      return nil
+    }
+    var number = lower * Self.block
+    let end = min(number + Self.block, count)
+    while number + 1 < end, cursor.stepInPresentationOrder(byCount: 1) == 1,
+      cursor.presentationTimeStamp <= target
+    {
+      number += 1
+    }
+    return number
   }
 }

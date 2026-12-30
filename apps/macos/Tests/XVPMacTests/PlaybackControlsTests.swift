@@ -4,6 +4,20 @@ import Testing
 @testable import MacUI
 
 struct PlaybackControlsTests {
+  @Test func jumpingAcrossAReorderedMovieFindsEveryFrame() async throws {
+    let film = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .appending(path: "../../../../samples/night-signal.mp4").standardizedFileURL
+    let index = try await FrameIndex(film)
+    let frames = try #require(index)
+    try #require(frames.count == 1440)
+    // Visit every frame out of order, including both sides of each index boundary.
+    for i in 0..<frames.count {
+      let number = i * 131 % frames.count
+      let time = (Double(number) / 24 * 1_000_000).rounded(.down) / 1_000_000
+      #expect(await frames.number(at: time) == number)
+    }
+  }
+
   @Test func framesFollowThePictureRatherThanAnAverageRate() async throws {
     let clips = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .appending(path: "../../../../testdata").standardizedFileURL
