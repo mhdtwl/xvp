@@ -91,10 +91,10 @@ A mouse plays and pauses with a click on the picture, and a double click fills t
 
 Someone who turns a phone sideways while a video plays gets the whole screen. An iPhone has no fullscreen for pages, so the player fills the window there.
 
-A button of the page can fill the screen too, with the method that every element has. The button of the player, Escape and `F` leave it again:
+A button of the page can fill the screen too, with the method that every element has. The button of the player, Escape and `F` leave it again. An iPhone does not have the method:
 
 ```js
-button.onclick = () => document.querySelector('xvp-player').requestFullscreen()
+button.onclick = () => document.querySelector('xvp-player').requestFullscreen?.()
 ```
 
 | Key      | Does                         | Key | Does                 |

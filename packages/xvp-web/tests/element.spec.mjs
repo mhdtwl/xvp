@@ -885,6 +885,12 @@ test('a page starts fullscreen on the element, and the player leaves it', async 
     await page.locator('#stage').hover({ position: { x: 40, y: 90 } })
     await expect(leave).toBeVisible()
     expect(await ask(page, (player) => getComputedStyle(player).borderRadius)).toBe('0px')
+    // Safari puts a button of its own there on an iPad.
+    const room = await page.evaluate(() => {
+      window.part('#stage').classList.add('ipad')
+      return getComputedStyle(window.part('#top')).paddingInlineStart
+    })
+    expect(room).toBe('72px')
     await page.locator('#stage').focus()
     await go()
     await expect.poll(full).toBe(undefined)
