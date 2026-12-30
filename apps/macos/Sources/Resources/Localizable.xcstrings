@@ -8148,6 +8148,42 @@
           }
         }
       }
+    },
+    "mac.resetControls": {
+      "comment": "Mac interface, ControllerView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Controls Position"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة موضع عناصر التحكم"
+          }
+        }
+      }
+    },
+    "mac.subtitlesOn": {
+      "comment": "Mac interface, ControllerView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitles on"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الترجمة مفعّلة"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

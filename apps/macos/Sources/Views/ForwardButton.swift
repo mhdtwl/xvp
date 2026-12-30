@@ -15,7 +15,10 @@ struct ForwardButton: View {
     }
     .accessibilityHidden(true)
     .overlay {
-      PressureButton(title: title, help: String(localized: .macGoForwardSeconds(skip))) {
+      PressureButton(
+        title: title,
+        help: session.preferences.keys.help(String(localized: .macGoForwardSeconds(skip)), .forward)
+      ) {
         session.skip(forward: true, quietly: true)
       } hold: {
         session.goFast($0)

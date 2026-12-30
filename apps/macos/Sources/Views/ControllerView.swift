@@ -13,13 +13,18 @@ struct ControllerView: View {
 
   var body: some View {
     let list = session.queue.items.count > 1
+    let captions = session.player.selectedSubtitleTrack != nil
+    let compact = PlaybackTool.compact(captions: captions, speed: session.player.rate)
+    let priority: Set<PlaybackTool> =
+      captions ? [.captions] : (session.player.rate != 1 ? [.speed] : [.pip])
     VStack(spacing: 5) {
       ViewThatFits(in: .horizontal) {
         row(slider: true, tools: session.preferences.tools, list: list)
-        row(slider: true, tools: [.captions, .pip], list: list)
-        row(slider: false, tools: [.captions, .pip], list: list)
-        row(slider: false, tools: [.pip], list: list)
-        row(slider: false, tools: [.pip], list: false)
+        row(slider: false, tools: session.preferences.tools, list: list)
+        row(slider: true, tools: compact, list: list)
+        row(slider: false, tools: compact, list: list)
+        row(slider: false, tools: priority, list: list)
+        row(slider: false, tools: priority, list: false)
         row(slider: false, tools: [], list: false)
       }
       TimeRow(session: session).playbackCoordinates()
@@ -30,6 +35,11 @@ struct ControllerView: View {
     .onPane(cornerRadius: Self.corner)
     .environment(\.colorScheme, .dark)
     .contextMenu {
+      Button(String(localized: .macResetControls), systemImage: "arrow.counterclockwise") {
+        session.preferences.controllerPlace = Preferences.controllerHome
+      }
+      .disabled(session.preferences.controllerPlace == Preferences.controllerHome)
+      Divider()
       Menu(String(localized: .macControlOptions)) {
         ToolOptions(preferences: session.preferences)
       }
@@ -86,6 +96,12 @@ struct TransportLayout: SwiftUI.Layout {
 
 enum PlaybackTool: String, Codable, CaseIterable {
   case captions, speed, pip, panel
+
+  static func compact(captions: Bool, speed: Double) -> Set<Self> {
+    guard speed != 1 else { return [.captions, .pip] }
+    return captions ? [.captions, .speed] : [.speed, .pip]
+  }
+
   var title: String {
     switch self {
     case .captions: String(localized: .macAudioSubtitles)
@@ -134,7 +150,7 @@ private struct TransportButtons: View {
         }
         .buttonStyle(ControlButtonStyle(size: .large))
         .disabled(!session.canSeek)
-        .help(String(localized: .macGoBackSeconds(skip)))
+        .help(session.preferences.keys.help(String(localized: .macGoBackSeconds(skip)), .backward))
       }
       PlayButton(session: session)
       if !session.isBroadcast { ForwardButton(session: session).disabled(!session.canSeek) }
@@ -172,7 +188,7 @@ private struct PlayButton: View {
         reduceMotion ? .identity : .symbolEffect(.replace.downUp, options: .speed(2)))
     }
     .buttonStyle(ControlButtonStyle(size: .extraLarge))
-    .help(title)
+    .help(session.preferences.keys.help(title, .play))
     // Whoever speaks to the Mac says what they want, and not what the button is called now.
     .accessibilityInputLabels(
       ended
@@ -197,8 +213,9 @@ private struct VolumeControl: View {
     .buttonStyle(ControlButtonStyle())
     .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
     .help(
-      session.isSilent
-        ? String(localized: .macTurnTheSoundOn) : String(localized: .macTurnTheSoundOff))
+      session.preferences.keys.help(
+        session.isSilent
+          ? String(localized: .macTurnTheSoundOn) : String(localized: .macTurnTheSoundOff), .mute))
     if !isNarrow {
       Slider(
         value: Binding {
@@ -229,15 +246,29 @@ private struct ToolButtons: View {
     let title: String =
       session.panel == nil
       ? String(localized: .macShowSidePanel) : String(localized: .macHideSidePanel)
+    let captions = session.player.selectedSubtitleTrack != nil
+    let rate = session.player.rate
+    let speed = Session.name(ofSpeed: rate)
     if visible.contains(.captions) {
-      ControlMenu(title: PlaybackTool.captions.title, symbol: "captions.bubble") {
+      ControlMenu(
+        title: PlaybackTool.captions.title,
+        symbol: captions ? "captions.bubble.fill" : "captions.bubble", isOn: captions
+      ) {
         LanguageItems(session: session)
-      }.help(String(localized: .macChooseSubtitlesAndSound))
+      }
+      .accessibilityValue(
+        captions ? String(localized: .macSubtitlesOn) : String(localized: .macSubtitlesOff)
+      )
+      .help(
+        session.preferences.keys.help(String(localized: .macChooseSubtitlesAndSound), .captions))
     }
     if visible.contains(.speed), hasSpeed {
-      ControlMenu(title: PlaybackTool.speed.title, symbol: "gauge.with.dots.needle.67percent") {
+      ControlMenu(
+        title: PlaybackTool.speed.title, symbol: "gauge.with.dots.needle.67percent",
+        value: rate == 1 ? nil : speed
+      ) {
         SpeedItems(session: session)
-      }.help(String(localized: .macChooseHowFastItPlays))
+      }.accessibilityValue(speed).help(String(localized: .macChooseHowFastItPlays))
     }
     if visible.contains(.pip) || active {
       PictureInPictureButton(session: session).buttonStyle(ControlButtonStyle())
@@ -282,6 +313,8 @@ private struct ToolButtons: View {
 private struct ControlMenu<Items: View>: View {
   let title: String
   let symbol: String
+  var isOn = false
+  var value: String?
   @ViewBuilder let items: Items
 
   var body: some View {
@@ -289,7 +322,14 @@ private struct ControlMenu<Items: View>: View {
       items
     } label: {
       // Inside, so that the whole circle opens the menu and not only its symbol.
-      ControlFace { Label(title, systemImage: symbol) }
+      ControlFace(isOn: isOn) {
+        if let value {
+          Text(value).font(.caption.bold().monospacedDigit()).lineLimit(1)
+            .minimumScaleFactor(0.75).frame(width: ButtonSize.regular.rawValue)
+        } else {
+          Label(title, systemImage: symbol)
+        }
+      }.accessibilityLabel(title)
     }
     .menuStyle(.button)
     .buttonStyle(.plain)

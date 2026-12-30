@@ -27,6 +27,10 @@ nonisolated struct KeyBindings: Codable, Equatable {
 
   subscript(_ command: Command) -> String { changes[command.rawValue] ?? command.rawValue }
 
+  func help(_ action: String, _ command: Command) -> String {
+    "\(action) (\(self[command].uppercased()))"
+  }
+
   func available(_ letter: String, for command: Command) -> Bool {
     Self.choices.contains(letter)
       && !Command.allCases.contains { $0 != command && self[$0] == letter }
