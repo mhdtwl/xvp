@@ -9,6 +9,33 @@ import Testing
 /// Run with a newline-separated list of local, seekable movies longer than 15 seconds.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["XVP_STRESS_FILES"] != nil))
 struct PlaybackStressTests {
+  @Test func fitAndRotateKeepTheWindowOnScreen() async throws {
+    try await exercise { session, host in
+      session.chrome.hold(.keyboard, true)
+      let window = host.window
+      for movie in movies {
+        if session.url != movie {
+          session.open([movie])
+          try await ready(session, movie)
+        }
+        session.player.pause()
+        for turn in 0..<4 {
+          if turn != 0 { session.turn(clockwise: true) }
+          session.panel = turn.isMultiple(of: 2) ? nil : .video
+          try await Task.sleep(for: .milliseconds(420))
+          host.resize(to: .fit)
+          try await Task.sleep(for: .milliseconds(360))
+          let screen = try #require(window.screen?.visibleFrame)
+          #expect(screen.contains(window.frame))
+          let controls = try #require(session.controlsFrame)
+          #expect(window.contentView?.bounds.contains(controls) == true)
+          #expect(window.frame.width >= WindowGeometry.least.width)
+          #expect(window.frame.height >= WindowGeometry.least.height)
+        }
+      }
+    }
+  }
+
   @Test func playbackFactsStayClearOfMovedControls() async throws {
     try await exercise { session, host in
       session.chrome.hold(.keyboard, true)

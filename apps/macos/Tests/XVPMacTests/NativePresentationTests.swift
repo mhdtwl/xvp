@@ -6,6 +6,35 @@ import VideoToolbox
 @testable import MacUI
 
 @Suite(.serialized) struct NativePresentationTests {
+  @Test func unusualMoviesKeepTheWindowAndItsControlsOnScreen() {
+    for screen in [
+      CGRect(x: -720, y: -120, width: 720, height: 1280),
+      CGRect(x: 1920, y: 80, width: 2560, height: 540),
+      CGRect(x: 0, y: 86, width: 1920, height: 964),
+      CGRect(x: 0, y: 0, width: 512, height: 820),
+    ] {
+      for (width, height) in [(720, 1280), (4096, 800), (320, 1920), (8192, 256), (1, 1)] {
+        let film = CGSize(width: width, height: height)
+        let ratio = WindowGeometry.windowShape(for: film, hasPanel: true, in: screen.size)
+        let panel = WindowGeometry.minimum(for: ratio, hasPanel: true)
+        #expect(panel.width <= screen.width && panel.height <= screen.height)
+        #expect(
+          panel.width >= WindowGeometry.widthWithPanel
+            || panel.height >= WindowGeometry.heightWithPanel)
+        let opening = WindowGeometry.opening(film, screen: screen)
+        for frame in [
+          opening, WindowGeometry.reshape(screen, to: film, screen: screen),
+          WindowGeometry.resize(opening, width: 10, picture: film, screen: screen),
+          WindowGeometry.resize(opening, width: 16000, picture: film, screen: screen),
+        ] {
+          #expect(screen.contains(frame))
+          #expect(frame.width >= WindowGeometry.least.width)
+          #expect(frame.height >= WindowGeometry.least.height)
+        }
+      }
+    }
+  }
+
   @Test func nativePictureInPicture() async throws {
     _ = NSApplication.shared
     let video = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

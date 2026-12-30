@@ -146,10 +146,9 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     let isNew = item != shaped
     shaped = item
     shape = picture
-    window.contentMinSize = least
-    // The screen has the shape that it has.
+    grown = nil
     guard !session.isFullScreen else { return }
-    window.contentAspectRatio = picture
+    applyLimits()
     var frame: CGRect
     if isFirst, !hasOwnSize {
       frame = WindowGeometry.opening(picture, screen: screen)
@@ -168,6 +167,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     guard shape != nil || !isShown else { return }
     let size = Self.musicSize
     shape = nil
+    grown = nil
     // This also ends the fixed shape.
     window.contentResizeIncrements = CGSize(width: 1, height: 1)
     window.contentMinSize = least
@@ -176,9 +176,20 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     place(WindowGeometry.center(size, on: middle, in: screen), animated: isShown)
   }
 
+  private var windowShape: CGSize? {
+    shape.map {
+      WindowGeometry.windowShape(for: $0, hasPanel: session.panel != nil, in: screen.size)
+    }
+  }
+
   /// The smallest size that the window can have now.
   private var least: CGSize {
-    WindowGeometry.minimum(for: shape, hasPanel: session.panel != nil)
+    WindowGeometry.minimum(for: windowShape, hasPanel: session.panel != nil)
+  }
+
+  private func applyLimits() {
+    window.contentMinSize = least
+    if let windowShape { window.contentAspectRatio = windowShape }
   }
 
   /// Give the window a frame that has room for everything in it.
@@ -199,9 +210,9 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
       guard hasPanel else { return }
       toggleMiniPlayer()
     }
-    window.contentMinSize = least
     guard !session.isFullScreen else { return }
     let size = window.frame.size
+    applyLimits()
     if hasPanel, size.width < least.width || size.height < least.height {
       place(window.frame)
       grown = (size, window.frame.size)
@@ -272,7 +283,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     case .half: picture.width / 2
     case .actual: picture.width
     case .double: picture.width * 2
-    case .fit: WindowGeometry.fit(picture, in: screen.size).width
+    case .fit: WindowGeometry.fit(windowShape ?? picture, in: screen.size).width
     case .larger: window.frame.width * 1.15
     case .smaller: window.frame.width / 1.15
     }
@@ -421,16 +432,35 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     playsAfterDock = false
   }
 
-  /// The green button makes the window as large as the screen allows, without bars.
+  func windowDidChangeScreen(_ notification: Notification) {
+    guard isShown, !session.isFullScreen, !session.isMiniPlayer, window.screen != nil else {
+      return
+    }
+    let frame = window.frame
+    let previous = window.contentAspectRatio
+    applyLimits()
+    let tooLarge = frame.width > screen.width || frame.height > screen.height
+    guard tooLarge || previous != window.contentAspectRatio else { return }
+    if let shape {
+      place(WindowGeometry.reshape(frame, to: shape, screen: screen), animated: false)
+    } else {
+      place(WindowGeometry.center(frame.size, on: frame.center, in: screen), animated: false)
+    }
+  }
+
+  /// The green button makes the window as large as the screen allows.
   func windowWillUseStandardFrame(_ window: NSWindow, defaultFrame: NSRect) -> NSRect {
     guard let shape else { return defaultFrame }
+    let ratio = WindowGeometry.windowShape(
+      for: shape, hasPanel: session.panel != nil, in: defaultFrame.size)
     return WindowGeometry.center(
-      WindowGeometry.fit(shape, in: defaultFrame.size), on: defaultFrame.center, in: defaultFrame)
+      WindowGeometry.fit(ratio, in: defaultFrame.size), on: defaultFrame.center, in: defaultFrame)
   }
 
   func windowWillEnterFullScreen(_ notification: Notification) {
     // A fixed shape would not fill the screen.
     window.contentResizeIncrements = CGSize(width: 1, height: 1)
+    window.contentMinSize = WindowGeometry.least
     session.isFullScreen = true
     window.showTitleBar(true, animated: false)
   }
@@ -445,7 +475,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     session.isFullScreen = false
     window.showTitleBar(session.chrome.isVisible, animated: false)
     if let shape {
-      window.contentAspectRatio = shape
+      applyLimits()
       // Another film may have come in the meantime.
       let frame = WindowGeometry.reshape(window.frame, to: shape, screen: screen)
       if abs(frame.width - window.frame.width) > 1 || abs(frame.height - window.frame.height) > 1 {
