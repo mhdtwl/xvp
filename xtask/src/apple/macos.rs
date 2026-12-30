@@ -274,17 +274,19 @@ fn compile_assets(resources: &Path) -> Result {
     let resources = resources.to_string_lossy();
     let catalog = Path::new(APP).join("Assets.xcassets");
     let icon = Path::new(APP).join("XVP.icon");
-    let metadata = Path::new(APP).join("InfoPlist.xcstrings");
-    run(
-        "xcrun",
-        &[
-            "xcstringstool",
-            "compile",
-            &metadata.to_string_lossy(),
-            "--output-directory",
-            &resources,
-        ],
-    )?;
+    for name in ["InfoPlist.xcstrings", "ServicesMenu.xcstrings"] {
+        let metadata = Path::new(APP).join(name);
+        run(
+            "xcrun",
+            &[
+                "xcstringstool",
+                "compile",
+                &metadata.to_string_lossy(),
+                "--output-directory",
+                &resources,
+            ],
+        )?;
+    }
     run(
         "xcrun",
         &[

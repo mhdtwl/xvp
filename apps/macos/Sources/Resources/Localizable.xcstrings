@@ -8616,6 +8616,24 @@
           }
         }
       }
+    },
+    "mac.selectAddress": {
+      "comment": "Mac interface, AppDelegate.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select one HTTP or HTTPS address."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدّد عنوان HTTP أو HTTPS واحدًا."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

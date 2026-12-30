@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    NSApp.servicesProvider = self
     NSApp.activate()
     // The menus have these keys too, and they come before the text field.
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
@@ -47,6 +48,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     else { return false }
     text.keyDown(with: event)
     return true
+  }
+
+  @objc func playSelection(
+    _ pasteboard: NSPasteboard, userData: String?,
+    error: AutoreleasingUnsafeMutablePointer<NSString?>
+  ) {
+    guard let items = pasteboard.pasteboardItems, items.count == 1, let item = items.first,
+      let text = item.string(forType: .URL) ?? item.string(forType: .string)
+    else {
+      error.pointee = String(localized: .macSelectAddress) as NSString
+      return
+    }
+    do {
+      let url = try MediaAddress.selection(text)
+      NSApp.activate()
+      Windows.shared.open([url], privately: privateLaunch ? true : nil)
+    } catch let refusal {
+      error.pointee = refusal.localizedDescription as NSString
+    }
   }
 
   /// Finder can send files that belong together one by one, and in any order.
