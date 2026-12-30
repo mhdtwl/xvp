@@ -54,7 +54,7 @@ function taken(event: KeyboardEvent, key: string) {
   return event.composedPath().some((node) => {
     // Each window has an `HTMLElement` of its own, and the player can move between them.
     const element = node as HTMLElement
-    if (!element.matches) return false
+    if (element.nodeType !== Node.ELEMENT_NODE) return false
     if (element.isContentEditable || element.matches(BUSY)) return true
     return key === ' ' && element.matches(PRESSED)
   })

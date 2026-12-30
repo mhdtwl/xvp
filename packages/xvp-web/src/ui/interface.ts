@@ -382,8 +382,13 @@ export class Interface {
     element.addEventListener('keydown', (event) => this.key(event), { signal })
   }
 
-  /** Listen to the window that the player is in. A page can move it to another one. */
-  arrive() {
+  /** The page has moved the player to another window, which may not show now. */
+  enter() {
+    this.arrive()
+    this.hidden()
+  }
+  /** Listen to the window that the player is in. */
+  private arrive() {
     const { ownerDocument } = this.element
     const { defaultView } = ownerDocument
     if (!defaultView) return

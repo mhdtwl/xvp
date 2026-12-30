@@ -873,7 +873,7 @@ test('it keeps its design, keys and fullscreen in another window', async ({ page
   await place(
     page,
     `<xvp-player keys="page" src="${host.url}/a.mp4"></xvp-player><xvp-player></xvp-player>
-    <iframe width="500" height="300"></iframe>`,
+    <iframe width="500" height="300"></iframe><div id="matches"></div>`,
   )
   await page.locator('#start').first().click()
   const now = () => page.evaluate(() => window.moving.state)
@@ -890,7 +890,7 @@ test('it keeps its design, keys and fullscreen in another window', async ({ page
 
   await page.evaluate(() => {
     const { contentDocument } = document.querySelector('iframe')
-    contentDocument.body.append(window.moving, contentDocument.createElement('input'))
+    contentDocument.body.replaceChildren(window.moving, contentDocument.createElement('input'))
   })
   expect(await look()).toEqual(design)
   await page.waitForTimeout(300)
@@ -936,6 +936,23 @@ test('it keeps its design, keys and fullscreen in another window', async ({ page
   expect(await shared()).toBe(true)
   await page.locator('#stage').first().press('k')
   await expect.poll(now).toBe('paused')
+
+  // Without sound it waits in a page that nobody sees, and plays on in a window that shows.
+  await page.locator('#stage').first().press('k')
+  await expect.poll(now).toBe('playing')
+  const move = (hidden) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true })
+      const { body } = document.querySelector('iframe').contentDocument
+      if (window.moving.ownerDocument === document) body.append(window.moving)
+      else document.querySelector('main').prepend(window.moving)
+    }, hidden)
+  await page.evaluate(() => (window.moving.muted = true))
+  await move(false)
+  await move(true)
+  await expect.poll(now).toBe('paused')
+  await move(true)
+  await expect.poll(now).toBe('playing')
 })
 
 test('a video that starts by itself is silent until someone wants the sound', async ({ page }) => {

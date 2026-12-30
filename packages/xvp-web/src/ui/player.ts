@@ -366,7 +366,7 @@ export class XvpPlayerElement extends Base {
   /** The browser calls this when the element moves to another window or frame. */
   adoptedCallback(): void {
     this.#dress()
-    this.#interface?.arrive()
+    this.#interface?.enter()
   }
   #dress() {
     const { ownerDocument } = this
