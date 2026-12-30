@@ -320,7 +320,10 @@ struct PlaybackStressTests {
         #expect(session.queue.currentItem?.id == item && session.isPlaying)
       }
       host.toggleMiniPlayer()
+      let mini = host.window.frame
+      host.resize(to: .larger)
       try await Task.sleep(for: .milliseconds(400))
+      #expect(host.window.frame == mini)
       if let folder = ProcessInfo.processInfo.environment["XVP_CAPTURE"] {
         try await capture(host.window, name: "Mini", in: URL(filePath: folder))
       }

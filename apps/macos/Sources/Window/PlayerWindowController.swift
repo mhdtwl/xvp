@@ -279,7 +279,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
   }
 
   func resize(to size: Size) {
-    if !session.isFullScreen { resize(toWidth: width(of: size)) }
+    if !session.isFullScreen && !session.isMiniPlayer { resize(toWidth: width(of: size)) }
   }
 
   private func resize(toWidth width: CGFloat) {

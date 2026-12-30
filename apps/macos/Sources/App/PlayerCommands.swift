@@ -438,7 +438,7 @@ private struct WindowItems: View {
       Button(String(localized: .macDecreaseSize)) { session?.window?.resize(to: .smaller) }
         .keyboardShortcut("-")
     }
-    .disabled(session == nil || session?.isFullScreen == true)
+    .disabled(session == nil || session?.isFullScreen == true || session?.isMiniPlayer == true)
     Divider()
     Button(String(localized: .macInspector)) { Windows.shared.toggleInspector() }.keyboardShortcut(
       "i")
