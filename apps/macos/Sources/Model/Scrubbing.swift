@@ -7,6 +7,7 @@ import XVP
 @Observable final class Scrubbing {
   /// Where the pointer is. Nil while nobody scrubs.
   private(set) var time: TimeInterval?
+  var previous: TimeInterval?
   /// Whether the film plays again after that.
   private(set) var resumes = false
   /// Where the film was before, so that a hand finds the way back.
@@ -41,17 +42,18 @@ import XVP
     // One seek at a time. A new one for each move would show no picture before the end.
     guard seeking == nil else { return }
     seeking = Task {
+      defer { if !Task.isCancelled { seeking = nil } }
       var last: TimeInterval?
-      while let time, time != last {
+      while !Task.isCancelled, let time, time != last {
         last = time
         try? await player.seek(to: time)
       }
-      seeking = nil
     }
   }
 
   func end() {
     guard let target = time else { return }
+    if let origin, abs(target - origin) > 0.01 { previous = origin }
     let resumes = resumes
     cancel()
     // The last seek may have gone somewhere before this.
@@ -62,8 +64,48 @@ import XVP
 
   /// Let go without a move. The time belongs to a film that is not there any more.
   func cancel() {
+    seeking?.cancel()
+    seeking = nil
     time = nil
     origin = nil
     resumes = false
+  }
+}
+
+/// Integrate only sideways motion. Changing precision never changes the chosen time.
+struct TimelineDrag {
+  private var last: CGPoint?
+  private var position: CGFloat = 0
+
+  mutating func move(to point: CGPoint, width: CGFloat) -> CGFloat {
+    let distance = max(0, abs(point.y - TimelineBar.height / 2) - 16)
+    let scale = 1 + pow(distance / 48, 2)
+    let next = last.map { position + (point.x - $0.x) / scale } ?? point.x
+    last = point
+    position = min(max(0, next), width)
+    return position
+  }
+}
+
+enum LoopEnd: CaseIterable {
+  case start, end
+
+  func time(in loop: ClosedRange<Double>) -> Double {
+    self == .start ? loop.lowerBound : loop.upperBound
+  }
+
+  func moving(_ loop: ClosedRange<Double>, to time: Double, in range: ClosedRange<Double>)
+    -> ClosedRange<Double>
+  {
+    guard time.isFinite, range.lowerBound <= loop.lowerBound, loop.upperBound <= range.upperBound,
+      loop.upperBound - loop.lowerBound >= 0.1
+    else { return loop }
+    // Rounding down by a fraction of a second can make the player discard a short loop.
+    switch self {
+    case .start:
+      return max(range.lowerBound, min(time, (loop.upperBound - 0.1).nextDown))...loop.upperBound
+    case .end:
+      return loop.lowerBound...min(range.upperBound, max(time, (loop.lowerBound + 0.1).nextUp))
+    }
   }
 }

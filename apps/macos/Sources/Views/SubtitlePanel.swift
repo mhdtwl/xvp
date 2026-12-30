@@ -5,8 +5,14 @@ struct SubtitlePanel: View {
   let session: Session
 
   var body: some View {
+    ScrollViewReader { reader in
+      form(reader)
+    }
+  }
+
+  private func form(_ reader: ScrollViewProxy) -> some View {
     @Bindable var player = session.player
-    PanelForm {
+    return PanelForm {
       VStack(alignment: .leading, spacing: 12) {
         if player.subtitleTracks.isEmpty {
           VStack(alignment: .leading, spacing: 4) {
@@ -65,7 +71,7 @@ struct SubtitlePanel: View {
         }
       }
       if !session.lines.isEmpty && session.canSeek {
-        CueSearch(session: session, cues: session.lines)
+        CueSearch(session: session, cues: session.lines, reader: reader)
           .id(player.selectedSubtitleTrack?.id)
       }
       Divider()

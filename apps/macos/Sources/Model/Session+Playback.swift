@@ -13,6 +13,7 @@ extension Session {
   func skip(forward: Bool, by distance: Int? = nil, quietly: Bool = false) {
     guard canSeek else { return }
     let seconds = distance ?? preferences.skip
+    scrubbing.previous = player.currentTime
     player.skip(by: Double(forward ? seconds : -seconds))
     resumedAt = nil
     if !quietly { showPosition(forward ? "goforward.\(seconds)" : "gobackward.\(seconds)") }
@@ -29,9 +30,22 @@ extension Session {
 
   func seek(to time: TimeInterval, quietly: Bool = false) {
     guard canSeek else { return }
+    scrubbing.previous = player.currentTime
     player.seek(to: time)
     resumedAt = nil
     if !quietly { showPosition("clock") }
+  }
+
+  var canGoBack: Bool {
+    guard canSeek, !scrubbing.isActive, let previous = scrubbing.previous else { return false }
+    return player.timeline?.seekableRange.contains(previous) == true
+  }
+
+  func goBack() {
+    guard canGoBack, let time = scrubbing.previous else { return }
+    if player.repeatedSection?.contains(time) == false { player.repeatedSection = nil }
+    seek(to: time)
+    scrubbing.previous = nil
   }
 
   func startOver() {
@@ -223,8 +237,7 @@ extension Session {
   }
 
   func go(to chapter: XVPChapter) {
-    player.seek(to: chapter.start)
-    resumedAt = nil
+    seek(to: chapter.start, quietly: true)
     notices.show("book.pages", Self.name(of: chapter, in: chapters), for: .seconds(1.5))
   }
 

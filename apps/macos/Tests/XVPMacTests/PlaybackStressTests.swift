@@ -88,6 +88,44 @@ struct PlaybackStressTests {
     }
   }
 
+  @Test func oneDragHasOneWayBack() async throws {
+    try await exercise { session, _ in
+      session.player.pause()
+      session.scrubbing.begin()
+      let origin = try #require(session.scrubbing.origin)
+      for time in 2...12 { session.scrubbing.move(to: Double(time)) }
+      session.scrubbing.end()
+      try await Task.sleep(for: .milliseconds(400))
+      #expect(session.scrubbing.previous == origin)
+      session.goBack()
+      try await Task.sleep(for: .milliseconds(400))
+      #expect(abs(session.player.currentTime - origin) < 0.3)
+      #expect(!session.isPlaying)
+      #expect(session.scrubbing.previous == nil)
+      session.seek(to: 7)
+      #expect(session.canGoBack)
+    }
+  }
+
+  @Test func findingLinesRepeatedlyKeepsTheMoviePaused() async throws {
+    try await exercise { session, host in
+      session.player.pause()
+      let track = try await session.player.addSubtitles(
+        Data("1\n00:00:00,000 --> 00:01:00,000\nHello\n\n".utf8), label: "English")
+      session.choose(subtitles: track, quietly: true)
+      host.window.setContentSize(CGSize(width: 616, height: 350))
+      for _ in 0..<4 {
+        session.panel = .subtitles
+        session.wantsLineSearch = true
+        try await Task.sleep(for: .milliseconds(500))
+        try #require(host.window.firstResponder is NSTextView)
+        #expect(!session.isPlaying)
+        session.panel = nil
+        try await Task.sleep(for: .milliseconds(400))
+      }
+    }
+  }
+
   @Test func keyboardAndScrubbing() async throws {
     try await exercise { session, host in
       @MainActor func key(_ value: String, repeating: Bool = false) throws {

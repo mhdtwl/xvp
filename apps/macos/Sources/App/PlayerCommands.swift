@@ -8,10 +8,21 @@ struct PlayerCommands: Commands {
     CommandGroup(after: .saveItem) { FileItems(session: Windows.shared.front) }
     CommandGroup(after: .pasteboard) {
       EditItems(session: Windows.shared.front)
-      Button(String(localized: .macFindInRecents)) {
-        NotificationCenter.default.post(name: .focusHistory, object: nil)
+      if let session = Windows.shared.front, !Windows.shared.welcomeIsKey {
+        Button(String(localized: .macFindALine)) {
+          session.panel = .subtitles
+          session.wantsLineSearch = true
+        }
+        .keyboardShortcut("f")
+        .disabled(
+          !session.canSeek || session.lines.isEmpty || session.window?.window.isKeyWindow != true)
+      } else {
+        Button(String(localized: .macFindInRecents)) {
+          NotificationCenter.default.post(name: .focusHistory, object: nil)
+        }
+        .keyboardShortcut("f").disabled(
+          !Windows.shared.welcomeIsKey || Windows.shared.privateWelcome)
       }
-      .keyboardShortcut("f").disabled(!Windows.shared.welcomeIsKey)
     }
     CommandGroup(replacing: .toolbar) { ViewItems(session: Windows.shared.front) }
     CommandMenu(String(localized: .macPlayback)) { PlaybackItems(session: Windows.shared.front) }
@@ -211,6 +222,8 @@ private struct PlaceItems: View {
     let hasChapters = session?.chapters.isEmpty == false
     Button(String(localized: .macTimeDialog)) { session?.asksForTime = true }
       .keyboardShortcut("j").disabled(!canSeek)
+    Button(String(localized: .macBackToPreviousPosition)) { session?.goBack() }
+      .keyboardShortcut("j", modifiers: [.command, .option]).disabled(session?.canGoBack != true)
     Button(String(localized: .macGoToBeginning)) { session?.seek(toShare: 0) }.disabled(!canSeek)
     if session?.player.timeline?.isLive == true {
       Button(String(localized: .macGoLive)) { session?.player.seekToLive() }

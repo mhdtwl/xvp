@@ -72,6 +72,7 @@ import XVP
   var skipNextAdvance = false
   var skipInitialResume = false
   var panel: Panel?
+  var wantsLineSearch = false
   var picture = PictureSettings()
   var problem: Problem?
   var asksForTime = false
@@ -419,6 +420,8 @@ import XVP
     // The system goes to another film without asking here first.
     leavePlace()
     scrubbing.cancel()
+    scrubbing.previous = nil
+    wantsLineSearch = false
     pendingMarker = nil
     dialogue.record([], track: nil)
     begun = nil

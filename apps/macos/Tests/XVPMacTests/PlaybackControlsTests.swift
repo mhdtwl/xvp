@@ -4,6 +4,37 @@ import Testing
 @testable import MacUI
 
 struct PlaybackControlsTests {
+  @Test func aVerticalDragKeepsItsTime() {
+    var drag = TimelineDrag()
+    #expect(drag.move(to: CGPoint(x: 50, y: 9), width: 100) == 50)
+    #expect(drag.move(to: CGPoint(x: 50, y: 129), width: 100) == 50)
+    let fine = drag.move(to: CGPoint(x: 70, y: 129), width: 100)
+    #expect(fine > 50 && fine < 60)
+    #expect(drag.move(to: CGPoint(x: 70, y: 9), width: 100) == fine)
+    #expect(drag.move(to: CGPoint(x: 80, y: 9), width: 100) == fine + 10)
+  }
+
+  @Test func aLoopCannotCrossItselfOrLeaveTheFilm() {
+    let range = 0.0...60
+    let loop = 10.0...15
+    #expect(LoopEnd.start.moving(loop, to: 21, in: range) == (15.0 - 0.1).nextDown...15)
+    #expect(LoopEnd.end.moving(loop, to: 1, in: range) == 10...10.1.nextUp)
+    #expect(LoopEnd.start.moving(loop, to: -2, in: range) == 0...15)
+    #expect(LoopEnd.end.moving(loop, to: 90, in: range) == 10...60)
+  }
+
+  @Test func repeatedAdjustmentsStayInsideTheTimeline() {
+    var loop = 1.0...2
+    var drag = TimelineDrag()
+    for i in 0..<10000 {
+      let x = drag.move(to: CGPoint(x: (i * 13) % 491, y: (i * 71) % 321), width: 300)
+      let end: LoopEnd = i.isMultiple(of: 2) ? .start : .end
+      loop = end.moving(loop, to: x / 5, in: 0...60)
+      #expect(loop.upperBound - loop.lowerBound >= 0.1)
+      #expect(loop.lowerBound >= 0 && loop.upperBound <= 60)
+    }
+  }
+
   @Test func buttonHelpFollowsCustomKeys() {
     var keys = KeyBindings()
     #expect(keys.help("Mute", .mute) == "Mute (M)")

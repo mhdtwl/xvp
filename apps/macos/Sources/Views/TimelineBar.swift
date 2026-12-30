@@ -13,6 +13,8 @@ struct TimelineBar: View {
   /// Where the film is below the pointer, if it rests at a place of its own.
   @State private var rested: TimeInterval?
   @State private var detents: Detents?
+  @State private var movement = TimelineDrag()
+  @State private var movingLoop = false
 
   var body: some View {
     let isActive = pointer != nil || session.scrubbing.isActive
@@ -26,14 +28,17 @@ struct TimelineBar: View {
         width = $0
       }
       .onContinuousHover { phase in
+        guard detents == nil, !movingLoop else { return }
         if case .active(let point) = phase { look(at: point.x) } else { lookAway() }
       }
       .gesture(
         DragGesture(minimumDistance: 0)
           .onChanged { value in
-            drag(to: value.location.x, at: value.time.timeIntervalSinceReferenceDate)
+            let point = movement.move(to: value.location, width: width)
+            drag(to: point, at: value.time.timeIntervalSinceReferenceDate)
           }
           .onEnded { _ in
+            movement = TimelineDrag()
             detents = nil
             lookAway()
             session.scrubbing.end()
@@ -46,9 +51,34 @@ struct TimelineBar: View {
             session: session, time: rested ?? time(at: pointer), x: pointer, width: width)
         }
       }
-      .onDisappear { lookAway() }
-      .disabled(!session.canSeek)
       .accessibilityRepresentation { SpokenTimeline(session: session) }
+      .overlay {
+        if let loop = session.player.repeatedSection,
+          let range = session.player.timeline?.seekableRange, range.upperBound > range.lowerBound
+        {
+          ForEach(LoopEnd.allCases, id: \.self) { end in
+            LoopHandle(end: end, loop: loop, range: range, width: width) { next in
+              movingLoop = next != nil
+              if let next {
+                session.player.repeatedSection = next
+                let time = end.time(in: next)
+                look(
+                  at: width * (time - range.lowerBound) / (range.upperBound - range.lowerBound),
+                  rested: time)
+              } else {
+                lookAway()
+              }
+            }
+          }
+        }
+      }
+      .onDisappear {
+        movement = TimelineDrag()
+        detents = nil
+        movingLoop = false
+        lookAway()
+      }
+      .disabled(!session.canSeek)
   }
 
   private func share(at x: CGFloat) -> Double {
@@ -291,5 +321,57 @@ private struct SpokenTimeline: View {
     if timeline.isAtEdge(time) { return String(localized: .macLive) }
     return String(
       localized: .macBehindLive(Timecode.spoken(timeline.seekableRange.upperBound - time)))
+  }
+}
+
+private struct LoopHandle: View {
+  let end: LoopEnd
+  let loop: ClosedRange<Double>
+  let range: ClosedRange<Double>
+  let width: CGFloat
+  let change: (ClosedRange<Double>?) -> Void
+  @State private var origin: Double?
+  @State private var hovered = false
+
+  var body: some View {
+    let time = end.time(in: loop)
+    let length = range.upperBound - range.lowerBound
+    let x = width * (time - range.lowerBound) / length
+    let label = String(localized: end == .start ? .macSetLoopStart : .macSetLoopEnd)
+    Capsule()
+      .fill(.tint)
+      .frame(width: hovered || origin != nil ? 6 : 4, height: 16)
+      .frame(width: 14, height: 20, alignment: end == .start ? .trailing : .leading)
+      .contentShape(.rect)
+      .onHover { hovered = $0 }
+      .gesture(
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+          .onChanged { value in
+            guard width > 0 else { return }
+            if origin == nil { origin = time }
+            let target = (origin ?? time) + value.translation.width * length / width
+            change(end.moving(loop, to: target, in: range))
+          }
+          .onEnded { _ in
+            origin = nil
+            change(nil)
+          }
+      )
+      .onDisappear { if origin != nil { change(nil) } }
+      .focusable(interactions: .activate)
+      .onMoveCommand { direction in
+        if direction == .left || direction == .right { step(forward: direction == .right) }
+      }
+      .help(label)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(label)
+      .accessibilityValue(Timecode.spoken(time))
+      .accessibilityAdjustableAction { step(forward: $0 == .increment) }
+      .position(x: x + (end == .start ? -5 : 5), y: TimelineBar.height / 2)
+  }
+
+  private func step(forward: Bool) {
+    change(end.moving(loop, to: end.time(in: loop) + (forward ? 0.1 : -0.1), in: range))
+    change(nil)
   }
 }

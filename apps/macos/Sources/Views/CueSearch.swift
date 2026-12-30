@@ -4,6 +4,8 @@ import XVP
 struct CueSearch: View {
   let session: Session
   let cues: [XVPCue]
+  let reader: ScrollViewProxy
+  @FocusState private var focused: Bool
   @State private var query = ""
   @State private var matches: [Int] = []
   @State private var searched = false
@@ -21,6 +23,16 @@ struct CueSearch: View {
         text: $query
       )
       .textFieldStyle(.roundedBorder)
+      .focused($focused)
+      .id("findLine")
+      .onChange(of: session.wantsLineSearch, initial: true) {
+        if session.wantsLineSearch {
+          reader.scrollTo("findLine", anchor: .center)
+          focused = true
+          session.wantsLineSearch = false
+        }
+      }
+      .onExitCommand { focused = false }
       .task(id: Search(term: query, count: cues.count)) {
         searched = false
         matches = []
