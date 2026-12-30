@@ -8634,6 +8634,24 @@
           }
         }
       }
+    },
+    "mac.resetAdjustment": {
+      "comment": "Mac interface, SidePanel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset %@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة ضبط %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

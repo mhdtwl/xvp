@@ -5,6 +5,8 @@ import XVP
 struct ControllerView: View {
   let session: Session
   let width: CGFloat
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+  @AccessibilityFocusState private var controlsFocused: Bool
 
   /// Below the timeline.
   static let bottom: CGFloat = 12
@@ -46,6 +48,10 @@ struct ControllerView: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(String(localized: .macControls))
+    .accessibilityFocused($controlsFocused)
+    .onChange(of: session.panel) { old, panel in
+      if voiceOver && old != nil && panel == nil { controlsFocused = true }
+    }
   }
 
   private func row(slider: Bool, tools: Set<PlaybackTool>, list: Bool) -> some View {
@@ -227,6 +233,10 @@ private struct VolumeControl: View {
         Text(String(localized: .macVolumeAction))
       }
       .labelsHidden()
+      .accessibilityValue(
+        (player.isMuted ? 0 : Double(player.volume)).formatted(
+          .percent.precision(.fractionLength(0)))
+      )
       .controlSize(.mini)
       .tint(.white)
       .frame(width: 72)
@@ -374,7 +384,7 @@ private struct TimeRow: View {
         LiveButton(player: player)
       }
     }
-    .frame(height: TimelineBar.height)
+    .frame(minHeight: TimelineBar.height)
     .opacity(isKnown ? 1 : 0)
     .font(.subheadline.weight(.medium).monospacedDigit())
   }

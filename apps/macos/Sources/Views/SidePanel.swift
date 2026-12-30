@@ -70,6 +70,8 @@ struct PanelLayer: View {
 private struct SidePanel: View {
   @Bindable var session: Session
   let compact: Bool
+  @AccessibilityFocusState private var pickerFocused: Bool
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
   private var showsBookmark: Bool {
     session.panel == .chapters && session.canMark
@@ -86,6 +88,10 @@ private struct SidePanel: View {
           }
         }
         .pickerStyle(.segmented).labelsHidden()
+        .accessibilityFocused($pickerFocused)
+        .onAppear {
+          if voiceOver && !session.wantsLineSearch { pickerFocused = true }
+        }
         .frame(maxWidth: .infinity, alignment: .leading)
         if compact && showsBookmark {
           AddBookmarkButton(session: session)
@@ -124,6 +130,7 @@ private struct SidePanel: View {
     }
     .frame(maxHeight: .infinity, alignment: .top)
     .contentShape(.rect)
+    .focusSection()
     .onHover { session.chrome.hold(.panel, $0) }
     .onDisappear { session.chrome.hold(.panel, false) }
   }
@@ -164,10 +171,18 @@ struct PanelRow<Content: View>: View {
   @ViewBuilder let content: Content
 
   var body: some View {
-    HStack {
-      Text(title).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
-      Spacer(minLength: 8)
-      content.labelsHidden().fixedSize()
+    let label = Text(title).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+    let controls = HStack { content.labelsHidden() }
+    ViewThatFits(in: .horizontal) {
+      HStack {
+        label
+        Spacer(minLength: 8)
+        controls.fixedSize()
+      }
+      VStack(alignment: .leading, spacing: 6) {
+        label
+        controls
+      }
     }
     // A native switch first measures at 24 points, then adopts the small control size.
     .frame(minHeight: 24)
@@ -199,8 +214,8 @@ struct PanelSlider: View {
           Button(format(displayed)) { value = neutral }
             .buttonStyle(.plain).foregroundStyle(.tint)
             .help(String(localized: .macPutThisBackToNormal))
-            .accessibilityLabel(String(localized: .macPutBackToNormal))
-            .accessibilityValue(title)
+            .accessibilityLabel(String(localized: .macResetAdjustment(title)))
+            .accessibilityValue(format(displayed))
         }
         if let fineAdjustment {
           Stepper(value: resting, in: range, step: fineAdjustment.step) { Text(title) }
@@ -218,6 +233,7 @@ struct PanelSlider: View {
         }
       }
       .labelsHidden()
+      .accessibilityLabel(title)
       .accessibilityValue(format(displayed))
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }

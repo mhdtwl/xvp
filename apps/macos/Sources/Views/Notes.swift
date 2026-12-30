@@ -3,6 +3,7 @@ import SwiftUI
 /// Short words in the corner about what just changed.
 struct Notes: View {
   let session: Session
+  @Environment(\.accessibilityReduceMotion) private var still
   @Environment(\.titleBarHeight) private var titleBar
 
   var body: some View {
@@ -21,8 +22,8 @@ struct Notes: View {
     .padding(Layout.margin)
     .padding(.top, titleBar)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .animation(.chrome, value: session.notices.current == nil)
-    .animation(.chrome, value: session.resumedAt == nil)
+    .animation(still ? nil : .chrome, value: session.notices.current == nil)
+    .animation(still ? nil : .chrome, value: session.resumedAt == nil)
   }
 }
 

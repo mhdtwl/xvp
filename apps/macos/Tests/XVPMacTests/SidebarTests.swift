@@ -6,6 +6,45 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+  @Test(arguments: LayoutDirection.allCases)
+  func largePanelLabelsCanUseTheWholeRow(_ direction: LayoutDirection) {
+    _ = NSApplication.shared
+    let title = String(localized: .macUseTheCaptionStyleOfTheMac)
+    let label = Text(title).font(.title2).fixedSize(horizontal: false, vertical: true)
+    let control = Toggle(title, isOn: .constant(true)).toggleStyle(.switch).frame(width: 142)
+    let stacked = VStack(alignment: .leading, spacing: 8) {
+      label
+      control.labelsHidden()
+    }
+    let row = PanelRow(title: title) { control }.font(.title2)
+    for width: CGFloat in [210, 232, 260] {
+      let reference = NSHostingView(rootView: stacked.frame(width: width)).fittingSize
+      let measured = NSHostingView(
+        rootView: row.frame(width: width)
+          .environment(\.layoutDirection, direction)
+      ).fittingSize
+      #expect(measured.height <= reference.height)
+    }
+  }
+
+  @Test func assistiveNavigationKeepsTheControlsAvailable() async throws {
+    let chrome = Chrome(time: .milliseconds(5))
+    for _ in 0..<20 {
+      chrome.hold(.voiceOver, true)
+      chrome.hold(.keyboard, true)
+      chrome.hold(.voiceOver, false)
+      chrome.hide()
+      #expect(chrome.isVisible)
+      chrome.hold(.keyboard, false)
+      chrome.hold(.voiceOver, true)
+      try await Task.sleep(for: .milliseconds(12))
+      #expect(chrome.isVisible)
+      chrome.hold(.voiceOver, false)
+      chrome.hide()
+      #expect(!chrome.isVisible)
+    }
+  }
+
   @Test func subtitlePreviewFitsDifferentStyles() {
     _ = NSApplication.shared
     for direction in LayoutDirection.allCases {

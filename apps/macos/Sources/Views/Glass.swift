@@ -64,6 +64,9 @@ struct ControlFace<Label: View>: View {
   @ViewBuilder let label: Label
   @Environment(\.isEnabled) private var isEnabled
   @State private var isHovered = false
+  @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.accessibilityDifferentiateWithoutColor) private var distinguish
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
     let isLit = isOn || isHovered && isEnabled
@@ -74,9 +77,14 @@ struct ControlFace<Label: View>: View {
       .opacity(isEnabled ? (isPressed ? 0.6 : 1) : 0.35)
       .frame(width: size.rawValue, height: size.rawValue)
       .background(isLit ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .circle)
+      .overlay {
+        if isOn && (distinguish || contrast == .increased) {
+          Circle().strokeBorder(.primary, lineWidth: 1.5).allowsHitTesting(false)
+        }
+      }
       .contentShape(.circle)
       .onHover { isHovered = $0 }
-      .animation(.easeOut(duration: 0.12), value: isHovered)
+      .animation(still ? nil : .easeOut(duration: 0.12), value: isHovered)
       .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }

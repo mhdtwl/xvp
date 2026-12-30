@@ -2,6 +2,8 @@ import SwiftUI
 
 struct WelcomeView: View {
   private let windows = Windows.shared
+  @Environment(\.accessibilityReduceTransparency) private var solid
+  @Environment(\.colorSchemeContrast) private var contrast
   let history: History
   @State private var selection: URL?
   @State private var query = ""
@@ -127,7 +129,13 @@ struct WelcomeView: View {
     }
     .padding(.top, 24).padding(.bottom, 12)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(.regularMaterial)
+    .background {
+      if solid || contrast == .increased {
+        Color(nsColor: .windowBackgroundColor)
+      } else {
+        Rectangle().fill(.regularMaterial)
+      }
+    }
     .onReceive(NotificationCenter.default.publisher(for: .focusHistory)) { _ in search = true }
   }
 

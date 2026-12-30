@@ -221,6 +221,7 @@ private struct TitleBackground: View {
 private struct WaitingView: View {
   let player: Player
   @State private var isLong = false
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     let isWaiting = player.status.isWaiting
@@ -237,7 +238,7 @@ private struct WaitingView: View {
       }
     }
     .allowsHitTesting(false)
-    .animation(.easeInOut(duration: 0.2), value: isWaiting && isLong)
+    .animation(still ? nil : .easeInOut(duration: 0.2), value: isWaiting && isLong)
     .task(id: isWaiting) {
       isLong = false
       guard isWaiting else { return }

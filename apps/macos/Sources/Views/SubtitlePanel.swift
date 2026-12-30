@@ -167,29 +167,35 @@ struct SubtitleLookEditor: View {
   var body: some View {
     SubtitleSample(look: look)
     Toggle(String(localized: .macUseTheCaptionStyleOfTheMac), isOn: $look.followsSystem)
-    Slider(value: $look.size, in: SubtitleLook.sizes) {
-      Text(String(localized: .macSize))
-    } minimumValueLabel: {
-      Image(systemName: "textformat.size.smaller").accessibilityHidden(true)
-    } maximumValueLabel: {
-      Image(systemName: "textformat.size.larger").accessibilityHidden(true)
-    }
-    .accessibilityLabel(String(localized: .macCaptionSize))
-    .accessibilityValue(look.size.formatted(.percent.precision(.fractionLength(0))))
-    Slider(value: $look.height, in: SubtitleLook.heights) {
-      Text(String(localized: .macHeight))
-    } minimumValueLabel: {
-      Image(systemName: "arrow.down.to.line").accessibilityHidden(true)
-    } maximumValueLabel: {
-      Image(systemName: "arrow.up").accessibilityHidden(true)
-    }
-    .accessibilityLabel(String(localized: .macCaptionPosition))
-    .accessibilityValue(look.height.formatted(.percent.precision(.fractionLength(0))))
+    adjustment(
+      String(localized: .macSize), label: String(localized: .macCaptionSize),
+      value: $look.size, range: SubtitleLook.sizes)
+    adjustment(
+      String(localized: .macHeight), label: String(localized: .macCaptionPosition),
+      value: $look.height, range: SubtitleLook.heights)
     Group {
       SubtitleTintPicker(tint: $look.tint)
       SubtitleEdgePicker(edge: $look.edge)
     }
     .disabled(look.followsSystem)
+  }
+
+  private func adjustment(
+    _ title: String, label: String, value: Binding<Double>, range: ClosedRange<Double>
+  ) -> some View {
+    let percent = value.wrappedValue.formatted(.percent.precision(.fractionLength(0)))
+    return LabeledContent {
+      HStack {
+        Slider(value: value, in: range) { Text(label) }
+          .labelsHidden()
+          .accessibilityLabel(label)
+          .accessibilityValue(percent)
+        Text(percent).monospacedDigit().foregroundStyle(.secondary)
+          .frame(minWidth: 48, alignment: .trailing).accessibilityHidden(true)
+      }
+    } label: {
+      Text(title).accessibilityHidden(true)
+    }
   }
 }
 
