@@ -38,7 +38,8 @@ struct PlayerScreen: View {
       if session.player.pictureInPicture.isActive {
         PictureReturn(session: session)
       }
-      TitleBackground(chrome: session.chrome)
+      TitleBackground(
+        chrome: session.chrome, hasTranslation: session.player.secondarySubtitleTrack != nil)
       if let failure = session.failure { FailureView(session: session, error: failure) }
       WaitingView(player: session.player)
       if !session.isMiniPlayer { ControllerLayer(session: session) }
@@ -127,13 +128,17 @@ private struct PictureReturn: View {
 /// The picture with its subtitles, the way the viewer wants to see them.
 private struct PictureArea: View {
   let session: Session
+  @Environment(\.titleBarHeight) private var titleBar
   @State private var size = CGSize.zero
 
   var body: some View {
     let picture = session.picture
     let look = session.preferences.subtitles
-    let letters = look.letterSize(for: session.pictureSize, in: size)
-    let inset = inset(for: letters)
+    let letters =
+      session.player.pictureInPicture.isActive
+      ? look.pictureInPictureSize(for: session.pictureSize)
+      : look.letterSize(for: session.pictureSize, in: size)
+    let insets = insets(for: letters)
     PlayerView(session.player) {}
       .videoScaling(picture.fills ? .fill : .fit)
       .videoAspectRatio(picture.shape.ratio)
@@ -141,7 +146,8 @@ private struct PictureArea: View {
       .videoColors(picture.colors)
       .subtitleStyle(look.followsSystem ? nil : look.style(size: letters))
       .subtitleSize(letters)
-      .subtitleInset(inset, trailing: covered)
+      .subtitleInset(insets.bottom, trailing: covered)
+      .subtitleTopInset(insets.top)
       .onGeometryChange(for: CGSize.self) {
         $0.size
       } action: {
@@ -152,7 +158,7 @@ private struct PictureArea: View {
       .accessibilityHidden(session.isMusic)
       .overlay(alignment: .bottom) {
         SubtitleTranslation(session: session)
-          .padding(.bottom, inset + letters * 1.5).padding(.trailing, covered)
+          .padding(.bottom, insets.bottom + letters * 1.5).padding(.trailing, covered)
       }
   }
 
@@ -161,13 +167,22 @@ private struct PictureArea: View {
     session.panel == nil ? 0 : PanelLayer.subtitleInset(in: size.width)
   }
 
-  /// They go above the controls, unless two lines fit below them.
-  private func inset(for letters: CGFloat) -> CGFloat {
+  /// Use both sides of the controls when each has room for two lines.
+  private func insets(for letters: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
     let own = size.height * session.preferences.subtitles.height
-    guard session.chrome.isVisible, let controls = session.controlsFrame, !session.isMusic,
-      size.height - controls.maxY < own + letters * 2.6
-    else { return own }
-    return max(own, size.height - controls.minY + 10)
+    guard session.chrome.isVisible, !session.isMusic, let controls = session.controlsFrame
+    else { return (0, own) }
+    let dual = session.player.secondarySubtitleTrack != nil
+    let top = dual ? titleBar : 0
+    let above = controls.minY - top
+    let below = size.height - controls.maxY
+    let lines = letters * 2.6 + 12
+    let gap: CGFloat = max(above, below) < 96 ? 2 : 10
+    if dual && above < lines + gap && below > above {
+      return (controls.maxY + gap, own)
+    }
+    if below >= own + lines { return (top, own) }
+    return (top, max(own, size.height - controls.minY + gap))
   }
 }
 
@@ -198,8 +213,14 @@ extension SubtitleLook {
     return max(13, min(visible.height, visible.width * 0.75) * 0.05) * size
   }
 
+  /// The small window draws captions on a 640-point canvas, regardless of the main window.
+  func pictureInPictureSize(for picture: CGSize?) -> CGFloat {
+    guard let picture, picture.width > 0 else { return 30 * size }
+    return min(40, max(27, 640 * picture.height / picture.width / 12)) * size
+  }
+
   func style(size: CGFloat) -> SubtitleStyle {
-    var style = SubtitleStyle(font: .system(size: size, weight: .semibold), background: .clear)
+    var style = SubtitleStyle(font: .system(size: size, weight: .medium), background: .clear)
     style.foreground =
       switch tint {
       case .white: .white
@@ -220,6 +241,7 @@ extension SubtitleLook {
 /// Makes the title readable over a bright picture.
 private struct TitleBackground: View {
   let chrome: Chrome
+  let hasTranslation: Bool
   @Environment(\.titleBarHeight) private var height
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -236,7 +258,7 @@ private struct TitleBackground: View {
           colors: [backing.opacity(0.68), backing.opacity(0.38), .clear], startPoint: .top,
           endPoint: .bottom
         )
-        .frame(height: height * 2)
+        .frame(height: hasTranslation ? height : height * 2)
       }
     }
     .frame(maxHeight: .infinity, alignment: .top)
