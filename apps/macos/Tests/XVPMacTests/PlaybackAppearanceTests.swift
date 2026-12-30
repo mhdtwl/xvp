@@ -37,6 +37,10 @@ struct PlaybackAppearanceTests {
       try await Task.sleep(for: .milliseconds(600))
       let name = "Subtitles-\(Int(width))"
       try await capture(host.window, name: name, in: folder)
+      session.showsStatistics = true
+      try await Task.sleep(for: .milliseconds(200))
+      try await capture(host.window, name: name + "-Statistics", in: folder)
+      session.showsStatistics = false
       session.chrome.hold(.keyboard, false)
       session.chrome.hide()
       try await Task.sleep(for: .milliseconds(500))

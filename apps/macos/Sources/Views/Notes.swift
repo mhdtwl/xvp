@@ -7,23 +7,55 @@ struct Notes: View {
   @Environment(\.titleBarHeight) private var titleBar
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      if let notice = session.notices.current {
-        NoticeView(notice: notice).transition(.opacity)
+    GeometryReader { area in
+      let room = space(in: area.size)
+      VStack(alignment: .leading, spacing: 8) {
+        if let notice = session.notices.current {
+          NoticeView(notice: notice).transition(.opacity)
+        }
+        if let time = session.resumedAt, session.player.status.isActive {
+          ResumeNote(session: session, time: time).transition(.opacity)
+        }
+        if session.showsStatistics, !session.isMusic, !session.player.pictureInPicture.isActive,
+          room.height >= 24, room.width >= 100
+        {
+          PlaybackReadout(session: session)
+        }
       }
-      if let time = session.resumedAt, session.player.status.isActive {
-        ResumeNote(session: session, time: time).transition(.opacity)
-      }
-      if session.showsStatistics && !session.isMusic && !session.player.pictureInPicture.isActive {
-        PlaybackReadout(session: session)
-          .padding(.top, session.player.secondarySubtitleTrack == nil ? 0 : 44)
-      }
+      .frame(width: room.width, height: room.height, alignment: .topLeading)
+      .padding(.leading, room.minX).padding(.top, room.minY)
     }
-    .padding(Layout.margin)
-    .padding(.top, titleBar)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .animation(still ? nil : .chrome, value: session.notices.current == nil)
     .animation(still ? nil : .chrome, value: session.resumedAt == nil)
+  }
+
+  /// Keep two lines clear in each selected language, including after the controls move.
+  private func space(in area: CGSize) -> CGRect {
+    let margin = Layout.margin
+    guard session.showsStatistics else {
+      return CGRect(
+        x: margin, y: titleBar + margin, width: max(0, area.width - 2 * margin),
+        height: max(0, area.height - titleBar - 2 * margin))
+    }
+    let look = session.preferences.subtitles
+    let lines = look.letterSize(for: session.pictureSize, in: area) * 2.6
+    let captions = session.player.selectedSubtitleTrack != nil
+    let secondary = session.player.secondarySubtitleTrack != nil
+    var top = max(titleBar + margin, secondary ? lines + 24 : 0)
+    var bottom = area.height - (captions ? max(16, area.height * look.height) + lines + 6 : margin)
+    if session.chrome.isVisible, let controls = session.controlsFrame {
+      let above = controls.minY - (captions && controls.maxY >= bottom ? lines + 16 : 6)
+      let below = controls.maxY + 6
+      if above - top >= 90 || above - top >= bottom - below {
+        bottom = min(bottom, above)
+      } else {
+        top = max(top, below)
+      }
+    }
+    let covered = session.panel == nil ? 0 : PanelLayer.width
+    return CGRect(
+      x: margin, y: top, width: max(0, area.width - 2 * margin - covered),
+      height: max(0, bottom - top))
   }
 }
 

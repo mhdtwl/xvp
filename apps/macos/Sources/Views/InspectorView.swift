@@ -307,28 +307,48 @@ struct PlaybackReadout: View {
   let session: Session
 
   var body: some View {
-    let player = session.player
-    let track = player.currentVideoTrack
-    VStack(alignment: .leading, spacing: 3) {
-      if let size = player.pictureSize {
-        Text(
-          .macPixelDimensions(
-            Int(size.width).formatted(.number.grouping(.never)),
-            Int(size.height).formatted(.number.grouping(.never))))
+    ViewThatFits {
+      VStack(alignment: .leading, spacing: 3) {
+        picture
+        decoding
       }
-      if let rate = Amount.rate(track?.bitrate) { Text(rate) }
-      if let numbers = session.monitor.numbers {
-        if let decoder = numbers.videoDecoder {
-          Text(decoder == .hardware ? .macHardware : .macSoftware)
-        }
-        Text(.macDroppedCount(numbers.droppedFrames.formatted()))
+      .padding(10).onPane(cornerRadius: 12)
+      HStack(spacing: 16) {
+        VStack(alignment: .leading, spacing: 1) { picture }
+        VStack(alignment: .leading, spacing: 1) { decoding }
       }
+      .padding(.horizontal, 10).padding(.vertical, 4).onPane(cornerRadius: 10)
+      HStack(spacing: 10) {
+        picture
+        decoding
+      }
+      .padding(.horizontal, 8).padding(.vertical, 4).onPane(cornerRadius: 10)
+      Color.clear.frame(width: 0, height: 0)
     }
     .font(.caption.monospacedDigit())
-    .padding(10).onPane(cornerRadius: 12)
     .allowsHitTesting(false)
     .accessibilityElement(children: .combine)
     .onAppear { session.monitor.show(session) }
     .onDisappear { session.monitor.hide() }
+  }
+
+  @ViewBuilder private var picture: some View {
+    let player = session.player
+    if let size = player.pictureSize {
+      Text(
+        .macPixelDimensions(
+          Int(size.width).formatted(.number.grouping(.never)),
+          Int(size.height).formatted(.number.grouping(.never))))
+    }
+    if let rate = Amount.rate(player.currentVideoTrack?.bitrate) { Text(rate) }
+  }
+
+  @ViewBuilder private var decoding: some View {
+    if let numbers = session.monitor.numbers {
+      if let decoder = numbers.videoDecoder {
+        Text(decoder == .hardware ? .macHardware : .macSoftware)
+      }
+      Text(.macDroppedCount(numbers.droppedFrames.formatted()))
+    }
   }
 }

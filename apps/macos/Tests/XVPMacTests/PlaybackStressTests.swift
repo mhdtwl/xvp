@@ -1,6 +1,7 @@
 import AVFoundation
 import AppKit
 import ScreenCaptureKit
+import SwiftUI
 import Testing
 
 @testable import MacUI
@@ -8,6 +9,46 @@ import Testing
 /// Run with a newline-separated list of local, seekable movies longer than 15 seconds.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["XVP_STRESS_FILES"] != nil))
 struct PlaybackStressTests {
+  @Test func playbackFactsStayClearOfMovedControls() async throws {
+    try await exercise { session, host in
+      session.chrome.hold(.keyboard, true)
+      session.player.pause()
+      session.showsStatistics = true
+      let movie = try #require(session.player.pictureSize)
+      let label = String(
+        localized: .macPixelDimensions(
+          Int(movie.width).formatted(.number.grouping(.never)),
+          Int(movie.height).formatted(.number.grouping(.never))))
+      let window = host.window
+      let canvas = NSHostingView(
+        rootView: PlayerScreen(session: session).environment(\.accessibilityEnabled, true))
+      canvas.sizingOptions = []
+      window.contentView = canvas
+      for (width, height) in [(384, 216), (340, 192), (640, 360)] {
+        for y in [0.0, 1.0] {
+          window.setContentSize(NSSize(width: width, height: height))
+          session.preferences.controllerPlace = CGPoint(x: 0.5, y: y)
+          try await Task.sleep(for: .milliseconds(520))
+          if let folder = ProcessInfo.processInfo.environment["XVP_CAPTURE"] {
+            try await capture(window, name: "Facts-\(width)-\(Int(y))", in: URL(filePath: folder))
+          }
+          let children = (canvas.accessibilityChildren() ?? []).map { $0 as AnyObject }
+          let controls = try #require(
+            children.first {
+              $0.accessibilityLabel?() == String(localized: .macControls)
+            }?.accessibilityFrame?())
+          let card = try #require(
+            children.first {
+              let value: String? = $0.accessibilityValue?()
+              return value?.contains(label) == true
+            }?.accessibilityFrame?())
+          #expect(!card.intersects(controls))
+          #expect(window.frame.contains(card))
+        }
+      }
+    }
+  }
+
   @Test func endOfItemWinsOverRepeatingAndAutoplayInItsWindow() async throws {
     try await exercise { session, _ in
       let movie = movies[0]
