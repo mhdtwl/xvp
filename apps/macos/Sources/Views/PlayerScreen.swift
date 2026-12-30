@@ -85,7 +85,7 @@ private struct PictureArea: View {
   var body: some View {
     let picture = session.picture
     let look = session.preferences.subtitles
-    let letters = letterSize * look.size
+    let letters = look.letterSize(for: session.pictureSize, in: size)
     let inset = inset(for: letters)
     PlayerView(session.player) {}
       .videoScaling(picture.fills ? .fill : .fit)
@@ -111,15 +111,7 @@ private struct PictureArea: View {
 
   /// The panel would hide the end of a line.
   private var covered: CGFloat {
-    session.panel != nil && PanelLayer.fitsBesideControls(in: size.width)
-      ? PanelLayer.width : 0
-  }
-
-  /// Subtitles grow with the picture, as they do in a cinema.
-  private var letterSize: CGFloat {
-    guard let picture = session.pictureSize, picture.height > 0, size.height > 0 else { return 18 }
-    let visible = AVMakeRect(aspectRatio: picture, insideRect: CGRect(origin: .zero, size: size))
-    return max(13, min(visible.height, visible.width * 0.75) * 0.05)
+    session.panel == nil ? 0 : PanelLayer.subtitleInset(in: size.width)
   }
 
   /// They go above the controls, unless two lines fit below them.
@@ -152,6 +144,13 @@ private struct SubtitleTranslation: View {
 }
 
 extension SubtitleLook {
+  /// Subtitles grow with the picture, as they do in a cinema.
+  func letterSize(for picture: CGSize?, in area: CGSize) -> CGFloat {
+    guard let picture, picture.height > 0, area.height > 0 else { return 18 * size }
+    let visible = AVMakeRect(aspectRatio: picture, insideRect: CGRect(origin: .zero, size: area))
+    return max(13, min(visible.height, visible.width * 0.75) * 0.05) * size
+  }
+
   func style(size: CGFloat) -> SubtitleStyle {
     var style = SubtitleStyle(font: .system(size: size, weight: .semibold), background: .clear)
     style.foreground =

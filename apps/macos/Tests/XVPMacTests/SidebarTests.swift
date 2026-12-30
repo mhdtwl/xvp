@@ -6,6 +6,17 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+  @Test func subtitlesKeepClearOfThePanelAboveTheControls() {
+    let film = CGSize(width: 1920, height: 1080)
+    let smallest = WindowGeometry.minimum(for: film, hasPanel: true)
+    #expect(!PanelLayer.fitsBesideControls(in: smallest.width))
+    for width in [smallest.width, 615, 616, 617] {
+      #expect(PanelLayer.subtitleInset(in: width) == PanelLayer.width)
+    }
+    // In a portrait window the panel leaves too little room for a line beside it.
+    #expect(PanelLayer.subtitleInset(in: WindowGeometry.least.width) == 0)
+  }
+
   @Test(arguments: LayoutDirection.allCases)
   func sidebarRowsStayInPlace(_ direction: LayoutDirection) async throws {
     _ = NSApplication.shared

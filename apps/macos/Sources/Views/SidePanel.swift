@@ -16,20 +16,26 @@ struct PanelLayer: View {
     width >= WindowGeometry.widthWithPanel
   }
 
+  /// A line can fit beside the panel even when the controls have to go below it.
+  static func subtitleInset(in width: CGFloat) -> CGFloat {
+    width - Self.width >= 200 ? Self.width : 0
+  }
+
   var body: some View {
     ZStack(alignment: .trailing) {
       Color.clear.allowsHitTesting(false)
       if session.panel != nil {
+        let space = panelInsets
         SidePanel(
-          session: session, compact: area.height - titleBar - Layout.margin - bottom < 260
+          session: session, compact: area.height - space.top - space.bottom < 260
         )
         .frame(width: width)
         .frame(maxHeight: .infinity)
         .clipShape(ContainerRelativeShape())
         .onPane(cornerRadius: 24)
         .padding(.trailing, Layout.margin)
-        .padding(.bottom, bottom)
-        .padding(.top, titleBar + Layout.margin)
+        .padding(.bottom, space.bottom)
+        .padding(.top, space.top)
         .transition(reducesMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
       }
     }
@@ -45,11 +51,19 @@ struct PanelLayer: View {
   }
 
   /// The panel keeps its place while the controls are hidden.
-  private var bottom: CGFloat {
-    guard !Self.fitsBesideControls(in: area.width), let controls = session.controlsFrame else {
-      return Layout.margin
-    }
-    return controls.height + 2 * Layout.margin
+  private var panelInsets: (top: CGFloat, bottom: CGFloat) {
+    let top = titleBar + Layout.margin
+    guard !Self.fitsBesideControls(in: area.width) else { return (top, Layout.margin) }
+    let bottom = (session.controlsFrame?.height ?? 0) + 2 * Layout.margin
+    // In a portrait film, leave two lines below the panel and the second language above it.
+    guard Self.subtitleInset(in: area.width) == 0, !session.isMusic,
+      session.player.selectedSubtitleTrack != nil
+    else { return (top, bottom) }
+    let look = session.preferences.subtitles
+    let lines = look.letterSize(for: session.pictureSize, in: area) * 2.6
+    let above = session.player.secondarySubtitleTrack == nil ? top : max(top, lines + 24)
+    let below = max(bottom, area.height * look.height + Layout.margin) + lines
+    return (above, max(bottom, min(below, area.height - above - 110)))
   }
 }
 
