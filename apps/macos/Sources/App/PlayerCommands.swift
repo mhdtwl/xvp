@@ -139,6 +139,15 @@ private struct ViewItems: View {
     }
     .disabled(session == nil)
     Divider()
+    if let session, session.isMusic {
+      Button(
+        String(localized: session.isMiniPlayer ? .macReturnToWindow : .macMiniPlayer),
+        systemImage: session.isMiniPlayer
+          ? "arrow.up.left.and.arrow.down.right" : "arrow.down.right.and.arrow.up.left"
+      ) {
+        session.window?.toggleMiniPlayer()
+      }.disabled(session.isFullScreen)
+    }
     Toggle(
       String(localized: .macPlaybackStatistics),
       isOn: Binding {
@@ -156,7 +165,8 @@ private struct ViewItems: View {
         session?.toggleFloating()
       }
     )
-    .keyboardShortcut("t", modifiers: [.command, .control]).disabled(session == nil)
+    .keyboardShortcut("t", modifiers: [.command, .control]).disabled(
+      session == nil || session?.isMiniPlayer == true)
     Divider()
   }
 }

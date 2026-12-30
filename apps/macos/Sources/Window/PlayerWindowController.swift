@@ -17,6 +17,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
   private var shaped: PlaybackQueue.Item.ID?
   /// Whether the viewer chose the size of this window.
   private var hasOwnSize = false
+  private var beforeMini: CGRect?
   private var waiting: Task<Void, Never>?
   private var pinchStart: CGFloat?
   private var pinch: Pinch?
@@ -121,6 +122,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
   }
 
   private func adapt(to new: Shape) {
+    if session.isMiniPlayer && (!new.isMusic || new.hasFailed) { toggleMiniPlayer() }
     if let picture = new.picture, picture.width > 0, picture.height > 0 {
       take(picture)
     } else if new.isMusic {
@@ -193,6 +195,10 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
   /// The side panel never covers the controls. A window that is too small for both grows, and
   /// goes back after that unless it got another size in the meantime.
   private func makeRoom(forPanel hasPanel: Bool) {
+    if session.isMiniPlayer {
+      guard hasPanel else { return }
+      toggleMiniPlayer()
+    }
     window.contentMinSize = least
     guard !session.isFullScreen else { return }
     let size = window.frame.size
@@ -215,7 +221,33 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     window.representedURL = session.isPrivate ? nil : file
   }
 
-  func floatingChanged() { window.level = session.floats ? .floating : .normal }
+  func floatingChanged() {
+    window.level = session.floats || session.isMiniPlayer ? .floating : .normal
+  }
+
+  func toggleMiniPlayer() {
+    if let original = beforeMini {
+      beforeMini = nil
+      session.isMiniPlayer = false
+      window.titleVisibility = .visible
+      window.styleMask.insert(.resizable)
+      window.contentMinSize = least
+      window.setFrame(
+        WindowGeometry.center(original.size, on: original.center, in: screen), display: true)
+    } else {
+      guard session.isMusic, !session.isFullScreen, session.failure == nil else { return }
+      session.panel = nil
+      beforeMini = window.frame
+      session.isMiniPlayer = true
+      window.titleVisibility = .hidden
+      let size = CGSize(width: 350, height: 110)
+      window.contentMinSize = size
+      window.styleMask.remove(.resizable)
+      window.setFrame(
+        WindowGeometry.center(size, on: window.frame.center, in: screen), display: true)
+    }
+    floatingChanged()
+  }
 
   // MARK: The size
 
@@ -328,7 +360,10 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
 
   // MARK: Controls and keys
 
-  func toggleFullScreen() { window.toggleFullScreen(nil) }
+  func toggleFullScreen() {
+    if session.isMiniPlayer { toggleMiniPlayer() }
+    window.toggleFullScreen(nil)
+  }
 
   private func chromeChanged(_ isVisible: Bool) {
     // In full screen the system shows the bar together with the menus.

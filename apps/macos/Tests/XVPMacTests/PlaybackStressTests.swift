@@ -182,6 +182,36 @@ struct PlaybackStressTests {
     }
   }
 
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["XVP_MUSIC"] != nil))
+  func movingBetweenTheMiniPlayerAndVideo() async throws {
+    let music = URL(filePath: try #require(ProcessInfo.processInfo.environment["XVP_MUSIC"]))
+    try await exercise { session, host in
+      session.open([music])
+      try await ready(session, music)
+      try await Task.sleep(for: .milliseconds(500))
+      let size = host.window.frame.size
+      let item = session.queue.currentItem?.id
+      for _ in 0..<20 {
+        host.toggleMiniPlayer()
+        #expect(session.isMiniPlayer && host.window.level == .floating)
+        #expect(session.menuBarTitle == String(localized: .macPrivateWindow))
+        host.toggleMiniPlayer()
+        #expect(!session.isMiniPlayer && host.window.level == .normal)
+        #expect(host.window.frame.size == size)
+        #expect(session.queue.currentItem?.id == item && session.isPlaying)
+      }
+      host.toggleMiniPlayer()
+      try await Task.sleep(for: .milliseconds(400))
+      if let folder = ProcessInfo.processInfo.environment["XVP_CAPTURE"] {
+        try await capture(host.window, name: "Mini", in: URL(filePath: folder))
+      }
+      session.open([movies[0]])
+      try await ready(session, movies[0])
+      #expect(!session.isMiniPlayer)
+      #expect(host.window.level == .normal)
+    }
+  }
+
   @Test func keyboardAndScrubbing() async throws {
     try await exercise { session, host in
       @MainActor func key(_ value: String, repeating: Bool = false) throws {

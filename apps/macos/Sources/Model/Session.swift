@@ -62,6 +62,10 @@ import XVP
   let chrome = Chrome()
   let monitor = PlaybackMonitor()
   var showsStatistics = false
+  var isMiniPlayer = false
+  var menuBarTitle: String {
+    isPrivate ? String(localized: .macPrivateWindow) : player.info.title ?? title
+  }
   let dialogue = Dialogue()
   var asksForCaptionURL = false
   var downloadingCaptions = false

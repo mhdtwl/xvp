@@ -12,8 +12,12 @@ struct PlayerScreen: View {
   var body: some View {
     ZStack {
       PictureArea(session: session)
-      if session.isMusic { MusicView(session: session) }
-      Stage(session: session)
+      if session.isMiniPlayer {
+        MiniPlayer(session: session)
+      } else {
+        if session.isMusic { MusicView(session: session) }
+        Stage(session: session)
+      }
       if session.player.pictureInPicture.isActive {
         ZStack {
           Color.black
@@ -41,7 +45,7 @@ struct PlayerScreen: View {
       TitleBackground(chrome: session.chrome)
       if let failure = session.failure { FailureView(session: session, error: failure) }
       WaitingView(player: session.player)
-      ControllerLayer(session: session)
+      if !session.isMiniPlayer { ControllerLayer(session: session) }
       if !session.player.pictureInPicture.isActive {
         UpNext(session: session)
           .padding(
@@ -49,7 +53,7 @@ struct PlayerScreen: View {
             session.panel == nil || !PanelLayer.fitsBesideControls(in: canvasWidth)
               ? 0 : PanelLayer.width)
       }
-      Notes(session: session)
+      if !session.isMiniPlayer { Notes(session: session) }
       PanelLayer(session: session)
     }
     .onGeometryChange(for: CGFloat.self) {

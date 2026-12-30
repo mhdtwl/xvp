@@ -8490,6 +8490,42 @@
           }
         }
       }
+    },
+    "mac.miniPlayer": {
+      "comment": "Mac interface, MusicView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to Mini Player"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التبديل إلى المشغّل المصغّر"
+          }
+        }
+      }
+    },
+    "mac.menuBarPlayer": {
+      "comment": "Mac interface, MusicView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show playback controls in the menu bar"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار عناصر التحكم بالتشغيل في شريط القائمة"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
