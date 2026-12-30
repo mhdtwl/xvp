@@ -5,6 +5,56 @@ import XVPBridge
 @testable import XVP
 
 extension CodecTests {
+  @Test func leavingAFolderCancelsWaitingThumbnails() async throws {
+    let file = try #require(Bundle.module.url(forResource: "Tracks", withExtension: "mkv"))
+    for _ in 0..<4 {
+      try await withThrowingTaskGroup(of: Bool.self) { batch in
+        for _ in 0..<64 {
+          batch.addTask {
+            do {
+              _ = try await XVPMedia.thumbnail(file, at: 1.5, maximumSize: 64)
+              return true
+            } catch is CancellationError {
+              return false
+            }
+          }
+        }
+        let first = try await batch.next()
+        #expect(first == true)
+        batch.cancelAll()
+        var cancelled = 0
+        for try await finished in batch where !finished { cancelled += 1 }
+        #expect(cancelled > 0)
+      }
+    }
+    #expect(try await XVPMedia.thumbnail(file, at: 1.5, maximumSize: 64).width == 64)
+  }
+
+  @Test func aFolderOfThumbnailsLeavesRoomForPlayback() async throws {
+    let file = try #require(Bundle.module.url(forResource: "Tracks", withExtension: "mkv"))
+    let player = XVPPlayer()
+    player.isMuted = true
+    defer { player.close() }
+    try await player.open(file, decoding: .software)
+    let connection = player.connection
+    let time = player.currentTime
+    let count = await withTaskGroup(of: Bool.self) { batch in
+      for index in 0..<48 {
+        batch.addTask {
+          let size = index.isMultiple(of: 2) ? 64 : 96
+          let picture = try? await XVPMedia.thumbnail(file, at: 1.5, maximumSize: size)
+          return picture?.width == size
+        }
+      }
+      var finished = 0
+      for await matched in batch where matched { finished += 1 }
+      return finished
+    }
+    #expect(count == 48)
+    #expect(player.connection == connection && player.currentTime == time)
+    #expect(player.state == .paused)
+  }
+
   #if os(macOS) || (os(tvOS) && targetEnvironment(simulator))
     @Test(
       .enabled(if: ProcessInfo.processInfo.environment["XVP_TRICK"] != nil),
