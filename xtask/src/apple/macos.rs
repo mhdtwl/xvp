@@ -152,6 +152,7 @@ pub(crate) fn pack() -> Result {
     let root = Path::new("target/macos");
     let app = root.join("XVP.app");
     licenses(&app.join("Contents/Resources/Licenses"))?;
+    sign_extensions(&app.join("Contents"), &identity)?;
     sign(&app, &identity)?;
     // Apple takes an app only in an archive. Its answer goes into the app and into the image, so
     // that both also open without a connection.
@@ -309,6 +310,69 @@ fn compile_assets(resources: &Path) -> Result {
     )
 }
 
+const EXTENSIONS: [&str; 2] = ["FilmPreview", "FilmThumbnail"];
+
+fn extensions(contents: &Path) -> Result {
+    let source = Path::new(APP);
+    for name in EXTENSIONS {
+        let bundle = contents
+            .join("PlugIns")
+            .join(format!("{name}.appex"))
+            .join("Contents");
+        fs::create_dir_all(bundle.join("MacOS"))?;
+        let executable = bundle.join("MacOS").join(name);
+        fs::copy(source.join(".build/release").join(name), &executable)?;
+        name_sdk(&executable)?;
+        let metadata = bundle.join("Info.plist");
+        fs::copy(
+            source.join("Extensions").join(name).join("Info.plist"),
+            &metadata,
+        )?;
+        for key in ["CFBundleVersion", "CFBundleShortVersionString"] {
+            let value = command("plutil")
+                .args(["-extract", key, "raw", "-o", "-"])
+                .arg(contents.join("Info.plist"))
+                .output()?;
+            if !value.status.success() {
+                return Err(format!("Missing {key} in the app").into());
+            }
+            execute(
+                command("plutil")
+                    .args([
+                        "-insert",
+                        key,
+                        "-string",
+                        String::from_utf8(value.stdout)?.trim(),
+                    ])
+                    .arg(&metadata),
+            )?;
+        }
+        let resources = bundle.join("Resources");
+        fs::create_dir_all(&resources)?;
+        execute(
+            command("ditto")
+                .arg(contents.join("Resources/XVP_XVP.bundle"))
+                .arg(resources.join("XVP_XVP.bundle")),
+        )?;
+    }
+    Ok(())
+}
+
+fn sign_extensions(contents: &Path, identity: &str) -> Result {
+    for name in EXTENSIONS {
+        let mut sign = command("codesign");
+        if identity != "-" {
+            sign.args(["--options", "runtime", "--timestamp"]);
+        }
+        execute(
+            sign.args(["--force", "--sign", identity, "--entitlements"])
+                .arg(Path::new(APP).join("Extensions/Finder.entitlements"))
+                .arg(contents.join("PlugIns").join(format!("{name}.appex"))),
+        )?;
+    }
+    Ok(())
+}
+
 fn bundle() -> Result {
     run(
         "xcrun",
@@ -347,6 +411,8 @@ fn bundle() -> Result {
                 .arg(resources.join(name)),
         )?;
     }
+    extensions(&contents)?;
+    sign_extensions(&contents, "-")?;
     compile_assets(&resources)?;
     fs::remove_file(resources.join("icon.plist"))?;
     name_sdk(&contents.join("MacOS/XVPMac"))?;
