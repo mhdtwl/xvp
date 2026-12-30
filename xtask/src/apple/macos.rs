@@ -151,7 +151,6 @@ pub(crate) fn pack() -> Result {
     app()?;
     let root = Path::new("target/macos");
     let app = root.join("XVP.app");
-    licenses(&app.join("Contents/Resources/Licenses"))?;
     sign_extensions(&app.join("Contents"), &identity)?;
     sign(&app, &identity)?;
     // Apple takes an app only in an archive. Its answer goes into the app and into the image, so
@@ -404,6 +403,7 @@ fn bundle() -> Result {
         contents.join("Info.plist"),
     )?;
     let resources = contents.join("Resources");
+    licenses(&resources.join("Licenses"))?;
     for name in ["XVPMac_MacUI.bundle", "XVP_XVP.bundle"] {
         execute(
             command("ditto")
