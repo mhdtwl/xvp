@@ -122,9 +122,9 @@ struct PictureInPictureButton: View {
     ) { pip?.toggle() }
     .disabled(!isActive && pip?.isPossible != true)
     .help(
-      isActive
-        ? String(localized: .macBringThePictureBackIntoThisWindow)
-        : String(localized: .macShowThePictureInASmallWindow))
+      KeyBindings.menuHelp(
+        isActive ? .macBringThePictureBackIntoThisWindow : .macShowThePictureInASmallWindow,
+        "⌃⌘P"))
   }
 }
 

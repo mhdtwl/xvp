@@ -6,6 +6,39 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+  @Test func miniPlayerHelpFollowsShortcutChanges() async throws {
+    _ = NSApplication.shared
+    let name = UUID().uuidString
+    let store = try #require(UserDefaults(suiteName: name))
+    defer { store.removePersistentDomain(forName: name) }
+    let settings = Preferences(store: store)
+    let session = Session(preferences: settings, isPrivate: true)
+    defer { session.close() }
+    let controls = VStack {
+      MiniPlayer(session: session)
+      PictureInPictureButton(session: session)
+    }
+    let host = NSHostingView(rootView: controls.environment(\.accessibilityEnabled, true))
+    let panel = panel(host, width: 380, height: 140)
+    defer { panel.close() }
+    for key in ["k", "⌥s", "⌃⇧r"] {
+      let assigned = settings.keys.assign(key, to: .play)
+      try #require(assigned)
+      try await Task.sleep(for: .milliseconds(50))
+      host.layoutSubtreeIfNeeded()
+      let elements = (host.accessibilityChildren() ?? []).map { $0 as AnyObject }
+      for (label, shortcut) in [
+        (String(localized: .macPlay), key.uppercased()),
+        (String(localized: .macNext), "⌘→"),
+        (String(localized: .macPictureInPicture), "⌃⌘P"),
+      ] {
+        let button = try #require(elements.first { $0.accessibilityLabel?() == label })
+        let help = button.accessibilityHelp?() ?? ""
+        #expect(help.contains(shortcut))
+      }
+    }
+  }
+
   private func panel(_ host: NSView, width: CGFloat, height: CGFloat) -> NSPanel {
     let panel = NSPanel(
       contentRect: NSRect(x: 0, y: 0, width: width, height: height),

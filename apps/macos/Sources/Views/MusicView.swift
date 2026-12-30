@@ -169,17 +169,20 @@ struct MiniPlayer: View {
         }
         .font(.headline).help(session.menuBarTitle)
         HStack(spacing: 6) {
+          let play = String(localized: session.isPlaying ? .macPause : .macPlay)
+          let mute = String(localized: session.isSilent ? .macTurnSoundOn : .macMute)
           Button(
-            String(localized: session.isPlaying ? .macPause : .macPlay),
+            play,
             systemImage: session.isPlaying ? "pause.fill" : "play.fill"
           ) { session.togglePlayback() }
+          .help(session.preferences.keys.help(play, .play))
           Button(String(localized: .macNext), systemImage: "forward.end.fill") {
             session.playNext()
-          }.disabled(!session.queue.hasNext)
-          Button(
-            String(localized: session.isSilent ? .macTurnSoundOn : .macMute),
-            systemImage: session.volumeSymbol
-          ) { session.toggleMute(quietly: true) }
+          }
+          .disabled(!session.queue.hasNext)
+          .help(KeyBindings.menuHelp(.macPlayTheNextOneInThePlaylist, "⌘→"))
+          Button(mute, systemImage: session.volumeSymbol) { session.toggleMute(quietly: true) }
+            .help(session.preferences.keys.help(mute, .mute))
           Spacer()
           Button(
             String(localized: .macReturnToWindow), systemImage: "arrow.up.left.and.arrow.down.right"

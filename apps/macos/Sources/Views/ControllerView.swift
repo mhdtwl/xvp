@@ -148,7 +148,7 @@ private struct TransportButtons: View {
         }
         .buttonStyle(ControlButtonStyle())
         .disabled(!session.queue.hasPrevious)
-        .help(String(localized: .macPlayTheOneBeforeInThePlaylist))
+        .help(KeyBindings.menuHelp(.macPlayTheOneBeforeInThePlaylist, "⌘←"))
       }
       if !session.isBroadcast {
         Button(String(localized: .macBackSeconds(skip)), systemImage: "gobackward.\(skip)") {
@@ -164,7 +164,7 @@ private struct TransportButtons: View {
         Button(String(localized: .macNext), systemImage: "forward.end.fill") { session.playNext() }
           .buttonStyle(ControlButtonStyle())
           .disabled(!session.queue.hasNext)
-          .help(String(localized: .macPlayTheNextOneInThePlaylist))
+          .help(KeyBindings.menuHelp(.macPlayTheNextOneInThePlaylist, "⌘→"))
       }
     }
   }
@@ -432,7 +432,10 @@ private struct ElapsedTime: View {
         } label: {
           Text(Timecode.text(time, in: player.duration))
         }
-        .help(String(localized: frames == nil ? .macGoToTime : .macShowFrameNumbers))
+        .help(
+          frames == nil
+            ? KeyBindings.menuHelp(.macGoToTime, "⌘J") : String(localized: .macShowFrameNumbers)
+        )
         .accessibilityLabel(String(localized: .macPosition))
         .accessibilityValue(Timecode.spoken(time))
         .background { ClockWatch(clock: player.clock, step: 1, time: $second) }

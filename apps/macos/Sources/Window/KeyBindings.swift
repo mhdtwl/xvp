@@ -43,6 +43,10 @@ nonisolated struct KeyBindings: Codable, Equatable {
     String(localized: .macActionKey(action, self[command].uppercased()))
   }
 
+  static func menuHelp(_ action: LocalizedStringResource, _ key: String) -> String {
+    String(localized: .macActionKey(String(localized: action), key))
+  }
+
   static func shortcut(_ key: String, modifiers: NSEvent.ModifierFlags) -> String? {
     guard choices.contains(key.lowercased()), !modifiers.contains(.command),
       !modifiers.contains([.control, .option])
