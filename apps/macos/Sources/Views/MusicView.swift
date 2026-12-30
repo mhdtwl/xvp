@@ -161,31 +161,31 @@ private struct MusicBackground: View {
 
 struct MiniPlayer: View {
   let session: Session
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     HStack(spacing: 12) {
       Cover(image: session.queue.currentItem?.nowPlaying?.artwork).frame(width: 56, height: 56)
       VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: 4) {
-          if session.isPrivate { Image(systemName: "lock.fill").accessibilityHidden(true) }
-          MusicTitle(text: session.menuBarTitle)
+        if session.isPrivate {
+          PrivateWindowLabel().font(.headline)
+        } else {
+          MusicTitle(text: session.menuBarTitle).font(.headline).help(session.menuBarTitle)
         }
-        .font(.headline).help(session.menuBarTitle)
         HStack(spacing: 6) {
           let play = String(localized: session.isPlaying ? .macPause : .macPlay)
-          let mute = String(localized: session.isSilent ? .macTurnSoundOn : .macMute)
           Button(
             play,
             systemImage: session.isPlaying ? "pause.fill" : "play.fill"
           ) { session.togglePlayback() }
+          .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
           .help(session.preferences.keys.help(play, .play))
           Button(String(localized: .macNext), systemImage: "forward.end.fill") {
             session.playNext()
           }
           .disabled(!session.queue.hasNext)
           .help(KeyBindings.menuHelp(.macPlayTheNextOneInThePlaylist, "⌘→"))
-          Button(mute, systemImage: session.volumeSymbol) { session.toggleMute(quietly: true) }
-            .help(session.preferences.keys.help(mute, .mute))
+          MuteButton(session: session)
           Spacer()
           Button(
             String(localized: .macReturnToWindow), systemImage: "arrow.up.left.and.arrow.down.right"

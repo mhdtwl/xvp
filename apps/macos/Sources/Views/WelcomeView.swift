@@ -89,7 +89,7 @@ struct WelcomeView: View {
         Text(.macVersion(version)).foregroundStyle(.secondary).padding(.top, 2)
       }
       if windows.privateWelcome && !compact {
-        Label(String(localized: .macPrivateWindow), systemImage: "lock.fill")
+        PrivateWindowLabel()
           .font(.callout).foregroundStyle(.secondary).padding(.top, 6)
       }
       if compact { Spacer(minLength: 0) }
@@ -104,7 +104,7 @@ struct WelcomeView: View {
         }.help(Text(.macOpenANetworkAddressL))
         action(
           windows.privateWelcome ? .macReturnToStandardWindow : .macOpenPrivateWindow,
-          windows.privateWelcome ? "arrow.uturn.backward" : "lock"
+          windows.privateWelcome ? "arrow.uturn.backward" : "hand.raised"
         ) {
           windows.privateWelcome.toggle()
         }.help(Text(windows.privateWelcome ? .macReturnToStandardWindow : .macOpenPrivateWindow))
@@ -166,8 +166,11 @@ struct WelcomeView: View {
         PanePlaceholder(
           title: showsHistory
             ? .macNoRecentFiles : (windows.privateWelcome ? .macPrivateWindow : .macHistoryOff),
-          symbol: showsHistory ? "clock" : "lock",
-          detail: showsHistory ? .macRecentHint : .macRecentItemsAndPlaybackPositionsWonT
+          symbol: showsHistory ? "clock" : (windows.privateWelcome ? "hand.raised" : "lock"),
+          detail: showsHistory
+            ? .macRecentHint
+            : (windows.privateWelcome
+              ? .macPrivateWindowHelp : .macRecentItemsAndPlaybackPositionsWonT)
         ) { EmptyView() }
         .padding(.bottom, 44)
       }
@@ -185,17 +188,21 @@ struct WelcomeView: View {
     .accessibilityLabel(Text(.macRecents))
     .contextMenu(forSelectionType: URL.self) { ids in
       if let item = entries.first(where: { ids.contains($0.id) }) {
-        Button(openTitle(item)) { open(item) }
+        Button(openTitle(item), systemImage: canResume(item) ? "play" : "folder") { open(item) }
         if canResume(item) {
-          Button(String(localized: .macStartOver)) { open(item, fromStart: true) }
+          Button(String(localized: .macStartOver), systemImage: "arrow.counterclockwise") {
+            open(item, fromStart: true)
+          }
         }
         if item.url.isFileURL {
-          Button(String(localized: .macShowInFinder)) {
+          ShowInFinderButton {
             NSWorkspace.shared.activateFileViewerSelecting([item.url])
           }
         }
         Divider()
-        Button(String(localized: .macRemoveFromRecents)) { windows.forget(item) }
+        Button(String(localized: .macRemoveFromRecents), systemImage: "minus.circle") {
+          windows.forget(item)
+        }
       }
     } primaryAction: { ids in
       if let item = entries.first(where: { ids.contains($0.id) }) { open(item) }

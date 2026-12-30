@@ -89,18 +89,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       menu.addItem(
         item(
           film.isPlaying ? String(localized: .macPause) : String(localized: .macPlay),
-          #selector(togglePlayback)))
+          symbol: film.isPlaying ? "pause" : "play", #selector(togglePlayback)))
       if film.queue.hasNext {
-        menu.addItem(item(String(localized: .macPlayNext), #selector(playNext)))
+        menu.addItem(
+          item(String(localized: .macPlayNext), symbol: "forward.end", #selector(playNext)))
       }
       menu.addItem(.separator())
     }
-    menu.addItem(item(String(localized: .macOpenDialog), #selector(pickFiles)))
+    menu.addItem(item(String(localized: .macOpenDialog), symbol: "folder", #selector(pickFiles)))
     return menu
   }
 
-  private func item(_ title: String, _ action: Selector) -> NSMenuItem {
+  private func item(_ title: String, symbol: String, _ action: Selector) -> NSMenuItem {
     let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+    item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
     item.target = self
     return item
   }

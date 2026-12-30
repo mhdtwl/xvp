@@ -16,18 +16,27 @@ public struct XVPMac: App {
     ) {
       if let session = Windows.shared.front {
         Text(session.menuBarTitle)
-        Button(String(localized: session.isPlaying ? .macPause : .macPlay)) {
+        Button(
+          String(localized: session.isPlaying ? .macPause : .macPlay),
+          systemImage: session.isPlaying ? "pause" : "play"
+        ) {
           session.togglePlayback()
         }
-        Button(String(localized: .macPlayPrevious)) { session.playPrevious() }
-          .disabled(!session.queue.hasPrevious)
-        Button(String(localized: .macPlayNext)) { session.playNext() }
+        Button(String(localized: .macPlayPrevious), systemImage: "backward.end") {
+          session.playPrevious()
+        }
+        .disabled(!session.queue.hasPrevious)
+        Button(String(localized: .macPlayNext), systemImage: "forward.end") { session.playNext() }
           .disabled(!session.queue.hasNext)
         Divider()
-        Button(String(localized: .macReturnToWindow)) { session.window?.bringToFront() }
+        Button(String(localized: .macReturnToWindow), systemImage: "macwindow") {
+          session.window?.bringToFront()
+        }
       } else {
         Text(.macNoMediaOpen)
-        Button(String(localized: .macOpenDialog)) { Task { await Windows.shared.pickFiles() } }
+        Button(String(localized: .macOpenDialog), systemImage: "folder") {
+          Task { await Windows.shared.pickFiles() }
+        }
       }
     }
   }

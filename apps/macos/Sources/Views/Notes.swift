@@ -12,7 +12,9 @@ struct Notes: View {
       HStack(alignment: .top, spacing: 0) {
         VStack(alignment: .leading, spacing: 8) {
           if let notice = session.notices.current {
-            NoticeView(notice: notice).transition(.opacity)
+            NoticeView(notice: notice)
+              .transaction(value: session.player.volume) { $0.disablesAnimations = true }
+              .transition(.opacity)
           }
           if let time = session.resumedAt, session.player.status.isActive {
             ResumeNote(session: session, time: time).transition(.opacity)
@@ -64,16 +66,24 @@ struct Notes: View {
 
 private struct NoticeView: View {
   let notice: Notice
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Label(notice.text, systemImage: notice.symbol)
-        .font(.title3.weight(.medium).monospacedDigit())
-        .lineLimit(2)
-        .contentTransition(.identity)
+      Label {
+        Text(notice.text)
+      } icon: {
+        Image(systemName: notice.symbol, variableValue: notice.level)
+          .transaction { if still { $0.disablesAnimations = true } }
+      }
+      .contentTransition(.identity)
+      .font(.title3.weight(.medium).monospacedDigit())
+      .lineLimit(2)
       if let level = notice.level {
         Gauge(value: level) { EmptyView() }
           .gaugeStyle(.accessoryLinearCapacity).tint(.primary)
+          // The accessory gauge animates internally even when the transaction disables it.
+          .id(level)
           .frame(width: 150)
       }
     }

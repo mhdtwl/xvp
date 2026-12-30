@@ -40,7 +40,7 @@ enum ButtonSize: CGFloat {
     case .small: .system(size: 12, weight: .semibold)
     case .regular: .system(size: 14)
     case .large: .system(size: 18)
-    case .extraLarge: .system(size: 36, weight: .medium)
+    case .extraLarge: .system(size: 16, weight: .semibold)
     }
   }
 }

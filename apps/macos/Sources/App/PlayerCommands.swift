@@ -12,7 +12,7 @@ struct PlayerCommands: Commands {
     CommandGroup(after: .pasteboard) {
       EditItems(session: Windows.shared.front)
       if let session = Windows.shared.front, !Windows.shared.welcomeIsKey {
-        Button(String(localized: .macFindALine)) {
+        Button(String(localized: .macFindALine), systemImage: "magnifyingglass") {
           session.panel = .subtitles
           session.wantsLineSearch = true
         }
@@ -21,7 +21,7 @@ struct PlayerCommands: Commands {
           !session.canSeek || session.lines.isEmpty || Windows.shared.keyWindow == nil
             || Windows.shared.keyWindow !== session.window?.window)
       } else {
-        Button(String(localized: .macFindInRecents)) {
+        Button(String(localized: .macFindInRecents), systemImage: "magnifyingglass") {
           NotificationCenter.default.post(name: .focusHistory, object: nil)
         }
         .keyboardShortcut("f").disabled(
@@ -38,8 +38,10 @@ struct PlayerCommands: Commands {
     }
     CommandGroup(after: .windowSize) { WindowItems(session: Windows.shared.front) }
     CommandGroup(replacing: .help) {
-      Button(String(localized: .macKeyboardShortcuts)) { Windows.shared.show(.shortcuts) }
-        .keyboardShortcut("?")
+      Button(String(localized: .macKeyboardShortcuts), systemImage: "keyboard") {
+        Windows.shared.show(.shortcuts)
+      }
+      .keyboardShortcut("?")
     }
   }
 }
@@ -48,7 +50,7 @@ struct PlayerCommands: Commands {
 
 private struct OpenItems: View {
   var body: some View {
-    Button(String(localized: .macNewPrivateWindow), systemImage: "lock") {
+    Button(String(localized: .macNewPrivateWindow), systemImage: "hand.raised") {
       Windows.shared.showPrivateWelcome()
     }
     .keyboardShortcut("n", modifiers: [.command, .shift])
@@ -97,7 +99,7 @@ private struct FileItems: View {
       Task { await session?.savePicture() }
     }
     .keyboardShortcut("s").disabled(!hasPicture)
-    Button(String(localized: .macShowInFinder), systemImage: "finder") { session?.showInFinder() }
+    ShowInFinderButton { session?.showInFinder() }
       .keyboardShortcut("r", modifiers: [.command, .shift]).disabled(!isFile)
     if let url = session?.url, isFile {
       ShareLink(item: url)
@@ -136,7 +138,8 @@ private struct ViewItems: View {
       Button(
         session?.panel == panel
           ? String(localized: .macHidePanel(panel.title))
-          : String(localized: .macShowPanel(panel.title))
+          : String(localized: .macShowPanel(panel.title)),
+        systemImage: panel.symbol
       ) {
         session?.toggle(panel)
       }
@@ -154,7 +157,7 @@ private struct ViewItems: View {
       }.disabled(session.isFullScreen)
     }
     Toggle(
-      String(localized: .macPlaybackStatistics),
+      String(localized: .macPlaybackStatistics), systemImage: "chart.bar",
       isOn: Binding {
         session?.showsStatistics ?? false
       } set: {
@@ -163,7 +166,7 @@ private struct ViewItems: View {
     )
     .disabled(session == nil || session?.isMusic == true)
     Toggle(
-      String(localized: .macFloatOnTop),
+      String(localized: .macFloatOnTop), systemImage: "pin",
       isOn: Binding {
         session?.floats ?? false
       } set: { _ in
@@ -248,21 +251,25 @@ private struct PlaceItems: View {
   var body: some View {
     let canSeek = session?.canSeek == true
     let hasChapters = session?.chapters.isEmpty == false
-    Button(String(localized: .macTimeDialog)) { session?.asksForTime = true }
+    Button(String(localized: .macTimeDialog), systemImage: "clock") { session?.asksForTime = true }
       .keyboardShortcut("j").disabled(!canSeek)
     Button(String(localized: .macBackToPreviousPosition)) { session?.goBack() }
       .keyboardShortcut("j", modifiers: [.command, .option]).disabled(session?.canGoBack != true)
     Button(String(localized: .macGoToBeginning)) { session?.seek(toShare: 0) }.disabled(!canSeek)
     if session?.player.timeline?.isLive == true {
-      Button(String(localized: .macGoLive)) { session?.player.seekToLive() }
+      Button(String(localized: .macGoLive), systemImage: "dot.radiowaves.left.and.right") {
+        session?.player.seekToLive()
+      }
     }
     Button(String(localized: .macNextChapter)) { session?.goToChapter(forward: true) }
       .keyboardShortcut(.rightArrow, modifiers: [.command, .shift]).disabled(!hasChapters)
     Button(String(localized: .macPreviousChapter)) { session?.goToChapter(forward: false) }
       .keyboardShortcut(.leftArrow, modifiers: [.command, .shift]).disabled(!hasChapters)
-    Button(session?.loopTitle ?? String(localized: .macSetLoopStart)) { session?.markLoop() }
-      .keyboardShortcut("l", modifiers: [.command, .shift])
-      .disabled(!canSeek || session?.canRepeatItem != true)
+    Button(session?.loopTitle ?? String(localized: .macSetLoopStart), systemImage: "repeat") {
+      session?.markLoop()
+    }
+    .keyboardShortcut("l", modifiers: [.command, .shift])
+    .disabled(!canSeek || session?.canRepeatItem != true)
   }
 }
 
@@ -270,7 +277,7 @@ private struct SpeedMenu: View {
   let session: Session?
 
   var body: some View {
-    Menu(String(localized: .macPlaybackSpeed)) {
+    Menu(String(localized: .macPlaybackSpeed), systemImage: "gauge.with.dots.needle.67percent") {
       if let session { SpeedItems(session: session) }
       Divider()
       Button(String(localized: .macFaster)) { session?.changeSpeed(faster: true) }.keyboardShortcut(
@@ -287,12 +294,14 @@ private struct ListItems: View {
   let session: Session?
 
   var body: some View {
-    Button(String(localized: .macPlayNext)) { session?.playNext() }
+    Button(String(localized: .macPlayNext), systemImage: "forward.end") { session?.playNext() }
       .keyboardShortcut(.rightArrow)
       .disabled(session?.queue.hasNext != true)
-    Button(String(localized: .macPlayPrevious)) { session?.playPrevious() }
-      .keyboardShortcut(.leftArrow)
-      .disabled(session?.queue.hasPrevious != true)
+    Button(String(localized: .macPlayPrevious), systemImage: "backward.end") {
+      session?.playPrevious()
+    }
+    .keyboardShortcut(.leftArrow)
+    .disabled(session?.queue.hasPrevious != true)
     Group {
       Toggle(String(localized: .macRepeatThisFile), isOn: repeats(.one))
         .keyboardShortcut("l", modifiers: [.command, .option])
@@ -366,12 +375,17 @@ private struct AudioItems: View {
   let session: Session?
 
   var body: some View {
-    Button(String(localized: .macLouder)) { session?.changeVolume(by: 0.1) }
-      .keyboardShortcut(.upArrow).disabled(session == nil)
-    Button(String(localized: .macQuieter)) { session?.changeVolume(by: -0.1) }
-      .keyboardShortcut(.downArrow).disabled(session == nil)
+    Button(String(localized: .macLouder), systemImage: "speaker.wave.3") {
+      session?.changeVolume(by: 0.1)
+    }
+    .keyboardShortcut(.upArrow).disabled(session == nil)
+    Button(String(localized: .macQuieter), systemImage: "speaker.wave.1") {
+      session?.changeVolume(by: -0.1)
+    }
+    .keyboardShortcut(.downArrow).disabled(session == nil)
     Button(
-      session?.isSilent == true ? String(localized: .macTurnSoundOn) : String(localized: .macMute)
+      session?.isSilent == true ? String(localized: .macTurnSoundOn) : String(localized: .macMute),
+      systemImage: session?.isSilent == true ? "speaker.wave.2" : "speaker.slash"
     ) { session?.toggleMute() }
     .keyboardShortcut("m", modifiers: [.command, .shift]).disabled(session == nil)
     if let session, !session.player.audioTracks.isEmpty {
@@ -379,7 +393,9 @@ private struct AudioItems: View {
       SoundItems(player: session.player)
     }
     Divider()
-    Button(String(localized: .macEqualizerAndOutput)) { session?.panel = .audio }.disabled(
+    Button(String(localized: .macEqualizerAndOutput), systemImage: "slider.horizontal.3") {
+      session?.panel = .audio
+    }.disabled(
       session == nil)
   }
 }
@@ -392,10 +408,12 @@ private struct SubtitleMenuItems: View {
     if let session {
       SubtitleItems(session: session).labelsHidden()
     } else {
-      Button(String(localized: .macAddSubtitles)) {}.disabled(true)
+      Button(String(localized: .macAddSubtitles), systemImage: "plus.bubble") {}.disabled(true)
     }
-    Button(String(localized: .macTranslateSubtitle)) { session?.translateSubtitles() }
-      .disabled(session?.subtitleText == nil)
+    Button(String(localized: .macTranslateSubtitle), systemImage: "translate") {
+      session?.translateSubtitles()
+    }
+    .disabled(session?.subtitleText == nil)
     Divider()
     Button(String(localized: .macShowLater)) { session?.changeSubtitleDelay(by: 0.1) }
       .keyboardShortcut("x", modifiers: [.command, .option]).disabled(!isShown)
@@ -431,8 +449,10 @@ private struct WindowItems: View {
           .keyboardShortcut("1")
         Button(String(localized: .macDoubleSize)) { session?.window?.resize(to: .double) }
           .keyboardShortcut("2")
-        Button(String(localized: .macFitToScreen)) { session?.window?.resize(to: .fit) }
-          .keyboardShortcut("3")
+        Button(
+          String(localized: .macFitToScreen), systemImage: "arrow.up.left.and.arrow.down.right"
+        ) { session?.window?.resize(to: .fit) }
+        .keyboardShortcut("3")
       }
       // The window of a song has no size that its content asks for.
       .disabled(session?.player.pictureSize == nil)
@@ -443,7 +463,9 @@ private struct WindowItems: View {
     }
     .disabled(session == nil || session?.isFullScreen == true || session?.isMiniPlayer == true)
     Divider()
-    Button(String(localized: .macInspector)) { Windows.shared.toggleInspector() }.keyboardShortcut(
+    Button(String(localized: .macInspector), systemImage: "info.circle") {
+      Windows.shared.toggleInspector()
+    }.keyboardShortcut(
       "i")
     Button(String(localized: .macWelcomeToXvp)) { Windows.shared.show(.welcome) }
       .keyboardShortcut("1", modifiers: [.command, .shift])
@@ -455,7 +477,9 @@ struct SleepItems: View {
 
   var body: some View {
     if let remaining = session.secondsUntilSleep {
-      Button(String(localized: .macCancelTimer(Timecode.text(remaining)))) { session.setSleep(nil) }
+      Button(
+        String(localized: .macCancelTimer(Timecode.text(remaining))), systemImage: "xmark.circle"
+      ) { session.setSleep(nil) }
       Divider()
     }
     ForEach([15, 30, 45, 60, 90], id: \.self) { minutes in

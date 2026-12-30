@@ -12,7 +12,7 @@ struct AddressView: View {
         Text(String(localized: .macAddressOfAStreamOrAFile)).font(.headline)
         Spacer()
         if Windows.shared.privateAddress {
-          Label(String(localized: .macPrivateWindow), systemImage: "lock.fill")
+          PrivateWindowLabel()
             .font(.callout).foregroundStyle(.secondary)
         }
       }

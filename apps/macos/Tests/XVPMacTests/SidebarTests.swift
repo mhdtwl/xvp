@@ -24,6 +24,68 @@ import XVP
     }
   }
 
+  @Test func privatePlaybackExplainsWhatStaysOutOfHistory() async throws {
+    _ = NSApplication.shared
+    let session = Session(isPrivate: true)
+    defer { session.close() }
+    session.player.isMuted = true
+    let film = URL(filePath: #filePath).deletingLastPathComponent()
+      .appending(path: "../../../../samples/night-signal.mp4").standardizedFileURL
+    try await session.player.open(film)
+    for width: CGFloat in [300, 552] {
+      let host = NSHostingView(
+        rootView: ControllerView(session: session, width: width)
+          .environment(\.accessibilityEnabled, true))
+      let panel = panel(host, width: width, height: 118)
+      defer { panel.close() }
+      let controls = try #require(host.accessibilityChildren()?.first) as AnyObject
+      let items = (controls.accessibilityChildren?() ?? []).map { $0 as AnyObject }
+      let title = String(localized: .macPrivateWindow)
+      let indicators = items.filter { item in
+        if item.accessibilityRole?() == .staticText {
+          let value: String? = item.accessibilityValue?()
+          return value == title
+        }
+        return item.accessibilityLabel?() == title
+      }
+      try #require(indicators.count == 1)
+      #expect(indicators[0].accessibilityHelp?() == String(localized: .macPrivateWindowHelp))
+    }
+  }
+
+  @Test func forwardPressureButtonKeepsTheRoundSkipTarget() throws {
+    _ = NSApplication.shared
+    let session = Session(isPrivate: true)
+    defer { session.close() }
+    let host = NSHostingView(rootView: ForwardButton(session: session))
+    let panel = panel(host, width: 32, height: 32)
+    defer { panel.close() }
+    @MainActor func button(in view: NSView) -> NSButton? {
+      if let button = view as? NSButton { return button }
+      return view.subviews.lazy.compactMap { button(in: $0) }.first
+    }
+    let control = try #require(button(in: host))
+    let frame = control.frame
+    #expect(frame.size == CGSize(width: 32, height: 32))
+    #expect(control.hitTest(CGPoint(x: frame.midX, y: frame.midY)) === control)
+    #expect(control.hitTest(CGPoint(x: frame.minX + 1, y: frame.minY + 1)) == nil)
+  }
+
+  @Test func playerMenuShowsSymbolsForCommonActions() throws {
+    _ = NSApplication.shared
+    let session = Session(isPrivate: true)
+    defer { session.close() }
+    let menu = NSHostingMenu(rootView: ContextMenu(session: session))
+    menu.update()
+    for title in [
+      String(localized: .macPlay), String(localized: .macSubtitles),
+      String(localized: .macPlaybackSpeed), String(localized: .macEnterFullScreen),
+    ] {
+      let item = try #require(menu.item(withTitle: title))
+      #expect(item.image != nil)
+    }
+  }
+
   @Test func miniPlayerHelpFollowsShortcutChanges() async throws {
     _ = NSApplication.shared
     let name = UUID().uuidString

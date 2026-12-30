@@ -203,18 +203,18 @@ private struct EqualizerView: View {
       }
       .frame(maxWidth: 140)
       Menu {
-        Button(String(localized: .macSavePreset)) {
+        Button(String(localized: .macSavePreset), systemImage: "plus") {
           replacing = nil
           draft = ""
           editing = true
         }
         if let saved {
-          Button(String(localized: .macRenamePreset)) {
+          Button(String(localized: .macRenamePreset), systemImage: "pencil") {
             replacing = saved
             draft = saved
             editing = true
           }
-          Button(String(localized: .macDeletePreset), role: .destructive) {
+          Button(String(localized: .macDeletePreset), systemImage: "trash", role: .destructive) {
             replacing = saved
             deleting = true
           }

@@ -50,6 +50,16 @@ extension EnvironmentValues {
   @Entry var playerHeight: CGFloat = 0
 }
 
+struct PrivateWindowLabel: View {
+  var title: LocalizedStringResource = .macPrivateWindow
+
+  var body: some View {
+    Label(String(localized: title), systemImage: "hand.raised.fill")
+      .accessibilityLabel(String(localized: .macPrivateWindow))
+      .help(Text(.macPrivateWindowHelp))
+  }
+}
+
 /// Keep the action reachable when a short window leaves little space above the controls.
 struct PanePlaceholder<Actions: View>: View {
   let title: LocalizedStringResource

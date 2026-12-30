@@ -42,7 +42,7 @@ struct ControllerView: View {
       }
       .disabled(session.preferences.controllerPlace == Preferences.controllerHome)
       Divider()
-      Menu(String(localized: .macControlOptions)) {
+      Menu(String(localized: .macControlOptions), systemImage: "slider.horizontal.3") {
         ToolOptions(preferences: session.preferences)
       }
     }
@@ -138,6 +138,7 @@ private struct TransportButtons: View {
   let isNarrow: Bool
   /// Whether there is room for the buttons of the playlist.
   let showsList: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let skip = session.preferences.skip
@@ -155,11 +156,22 @@ private struct TransportButtons: View {
           session.skip(forward: false, quietly: true)
         }
         .buttonStyle(ControlButtonStyle(size: .large))
+        .symbolEffectsRemoved(reduceMotion)
+        .symbolEffect(
+          .rotate.counterClockwise.byLayer, options: .speed(2.5), value: session.backwardSkips
+        )
         .disabled(!session.canSeek)
         .help(session.preferences.keys.help(String(localized: .macGoBackSeconds(skip)), .backward))
       }
       PlayButton(session: session)
-      if !session.isBroadcast { ForwardButton(session: session).disabled(!session.canSeek) }
+      if !session.isBroadcast {
+        ForwardButton(session: session)
+          .symbolEffectsRemoved(reduceMotion)
+          .symbolEffect(
+            .rotate.clockwise.byLayer, options: .speed(2.5), value: session.forwardSkips
+          )
+          .disabled(!session.canSeek)
+      }
       if showsList {
         Button(String(localized: .macNext), systemImage: "forward.end.fill") { session.playNext() }
           .buttonStyle(ControlButtonStyle())
@@ -186,12 +198,12 @@ private struct PlayButton: View {
     } label: {
       Label(
         title,
-        systemImage: ended
-          ? "arrow.counterclockwise.circle.fill"
-          : isPlaying ? "pause.circle.fill" : "play.circle.fill"
+        systemImage: ended ? "arrow.counterclockwise" : isPlaying ? "pause.fill" : "play.fill"
       )
-      .contentTransition(
-        reduceMotion ? .identity : .symbolEffect(.replace.downUp, options: .speed(2)))
+      .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+      .foregroundStyle(.black)
+      .frame(width: 36, height: 36)
+      .background(.primary, in: .circle)
     }
     .buttonStyle(ControlButtonStyle(size: .extraLarge))
     .help(session.preferences.keys.help(title, .play))
@@ -203,25 +215,40 @@ private struct PlayButton: View {
   }
 }
 
-private struct VolumeControl: View {
+struct MuteButton: View {
   let session: Session
-  let isNarrow: Bool
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let player = session.player
-    Button(
-      session.isSilent ? String(localized: .macTurnSoundOn) : String(localized: .macMute),
-      systemImage: session.volumeSymbol
-    ) {
+    let silent = session.isSilent
+    Button {
       session.toggleMute(quietly: true)
+    } label: {
+      Label {
+        Text(String(localized: silent ? .macTurnSoundOn : .macMute))
+      } icon: {
+        Image(
+          systemName: session.volumeSymbol,
+          variableValue: silent ? nil : Double(session.player.volume)
+        )
+        .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+        .transaction(value: session.player.volume) { $0.disablesAnimations = true }
+        .transaction { if reduceMotion { $0.disablesAnimations = true } }
+      }
     }
-    .buttonStyle(ControlButtonStyle())
-    .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
     .help(
       session.preferences.keys.help(
-        session.isSilent
-          ? String(localized: .macTurnTheSoundOn) : String(localized: .macTurnTheSoundOff), .mute))
+        String(localized: silent ? .macTurnTheSoundOn : .macTurnTheSoundOff), .mute))
+  }
+}
+
+private struct VolumeControl: View {
+  let session: Session
+  let isNarrow: Bool
+
+  var body: some View {
+    let player = session.player
+    MuteButton(session: session).buttonStyle(ControlButtonStyle())
     if !isNarrow {
       Slider(
         value: Binding {
@@ -292,22 +319,27 @@ private struct ToolButtons: View {
     {
       ControlMenu(title: String(localized: .macMore), symbol: "ellipsis.circle") {
         if showsList {
-          Button(String(localized: .macPlayNext)) { session.playNext() }.disabled(
-            !session.queue.hasNext)
-          Button(String(localized: .macPlayPrevious)) { session.playPrevious() }.disabled(
+          Button(String(localized: .macPlayNext), systemImage: "forward.end") { session.playNext() }
+            .disabled(
+              !session.queue.hasNext)
+          Button(String(localized: .macPlayPrevious), systemImage: "backward.end") {
+            session.playPrevious()
+          }.disabled(
             !session.queue.hasPrevious)
           Divider()
         }
         if !visible.contains(.captions) { LanguageItems(session: session) }
         if !visible.contains(.speed), hasSpeed {
-          Menu(PlaybackTool.speed.title) { SpeedItems(session: session) }
+          Menu(PlaybackTool.speed.title, systemImage: "gauge.with.dots.needle.67percent") {
+            SpeedItems(session: session)
+          }
         }
         if !visible.contains(.pip), !active { PictureInPictureButton(session: session) }
         if !visible.contains(.panel) {
           Button(title, systemImage: "sidebar.trailing", action: togglePanel)
         }
         Divider()
-        Menu(String(localized: .macControlOptions)) {
+        Menu(String(localized: .macControlOptions), systemImage: "slider.horizontal.3") {
           ToolOptions(preferences: session.preferences)
         }
       }.help(String(localized: .macMore))
@@ -374,10 +406,9 @@ private struct TimeRow: View {
         }
       }
       if session.isPrivate {
-        Image(systemName: "lock.fill")
-          .font(.caption).foregroundStyle(.secondary)
-          .accessibilityLabel(String(localized: .macPrivateWindow))
-          .help(String(localized: .macPrivateWindow))
+        let privacy = PrivateWindowLabel(title: .macPrivatePlayback)
+          .font(.caption).foregroundStyle(.secondary).fixedSize()
+        if width >= 420 { privacy } else { privacy.labelStyle(.iconOnly) }
       }
       if !session.isBroadcast {
         ElapsedTime(session: session, frames: frames)
@@ -446,7 +477,7 @@ private struct ElapsedTime: View {
     .frame(minWidth: 34, alignment: .trailing)
     .fixedSize()
     .contextMenu {
-      Button(String(localized: .macGoToTime)) { session.asksForTime = true }
+      Button(String(localized: .macGoToTime), systemImage: "clock") { session.asksForTime = true }
     }
     .accessibilityAction(named: Text(.macGoToTime)) { session.asksForTime = true }
   }
