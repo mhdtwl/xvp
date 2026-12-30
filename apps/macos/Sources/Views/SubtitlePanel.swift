@@ -188,7 +188,6 @@ struct SubtitleLookEditor: View {
       HStack {
         Slider(value: value, in: range) { Text(label) }
           .labelsHidden()
-          .accessibilityLabel(label)
           .accessibilityValue(percent)
         Text(percent).monospacedDigit().foregroundStyle(.secondary)
           .frame(minWidth: 48, alignment: .trailing).accessibilityHidden(true)

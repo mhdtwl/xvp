@@ -233,7 +233,6 @@ struct PanelSlider: View {
         }
       }
       .labelsHidden()
-      .accessibilityLabel(title)
       .accessibilityValue(format(displayed))
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     }
