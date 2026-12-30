@@ -6,6 +6,42 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+  @Test(arguments: LayoutDirection.allCases)
+  func eachGraphReadsItsPeakOnce(_ direction: LayoutDirection) throws {
+    _ = NSApplication.shared
+    let grid = Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 5)
+    {
+      Text(.macLastMinute)
+      Trace(name: .macLoadedAhead, values: [nil, 12, 30, nil, 7], seconds: true)
+    }
+    let section = DisclosureGroup(isExpanded: .constant(true)) {
+      grid
+    } label: {
+      Text(.macPlayback)
+    }
+    let host = NSHostingView(
+      rootView: section.font(.subheadline)
+        .environment(\.accessibilityEnabled, true)
+        .environment(\.layoutDirection, direction))
+    let panel = NSPanel(
+      contentRect: NSRect(x: 0, y: 0, width: 262, height: 100),
+      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    panel.isReleasedWhenClosed = false
+    defer { panel.close() }
+    panel.contentView = host
+    host.layoutSubtreeIfNeeded()
+    let label = String(localized: .macLoadedAhead)
+    let rows = (host.accessibilityChildren() ?? []).map { $0 as AnyObject }.filter {
+      $0.accessibilityLabel?() == label
+    }
+    #expect(rows.count == 1)
+    let row = try #require(rows.first)
+    try #require(row.accessibilityRole?() == .staticText)
+    let peak = String(localized: .macPeak(Timecode.spoken(30)))
+    let value: String? = row.accessibilityValue?()
+    #expect(value == peak)
+  }
+
   @Test func findFollowsTheKeyWindow() throws {
     _ = NSApplication.shared
     let windows = Windows()

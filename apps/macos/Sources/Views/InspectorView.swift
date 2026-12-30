@@ -246,22 +246,31 @@ private enum Amount {
   }
 }
 
-private struct Trace: View {
+struct Trace: View {
   let name: LocalizedStringResource
   let values: [Double?]
   var seconds = false
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
     if let peak = values.compactMap(\.self).max() {
       let value =
         seconds
         ? Timecode.spoken(peak) : Amount.rate(peak) ?? "–"
-      GridRow {
-        VStack(alignment: .trailing) {
+      let description = String(localized: .macPeak(value))
+      GridRow(alignment: .center) {
+        VStack(alignment: .trailing, spacing: 2) {
           Text(name)
-          Text(value).font(.caption).foregroundStyle(.secondary)
+          Text(value).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
+        .multilineTextAlignment(.trailing)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 112, alignment: .trailing)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(name))
+        .accessibilityValue(description)
         Canvas { context, size in
+          let ink = GraphicsContext.Shading.color(contrast == .increased ? .primary : .accentColor)
           var path = Path()
           var connected = false
           for (i, sample) in values.enumerated() {
@@ -273,19 +282,23 @@ private struct Trace: View {
               x: size.width * Double(NetworkHistory.limit - values.count + i)
                 / Double(NetworkHistory.limit - 1),
               y: size.height * (1 - sample / max(1, peak)))
-            if connected { path.addLine(to: point) } else { path.move(to: point) }
+            if connected {
+              path.addLine(to: point)
+            } else {
+              path.move(to: point)
+              context.fill(
+                Path(ellipseIn: CGRect(x: point.x - 1.5, y: point.y - 1.5, width: 3, height: 3)),
+                with: ink)
+            }
             connected = true
           }
-          context.stroke(path, with: .color(.accentColor), lineWidth: 1.5)
+          context.stroke(path, with: ink, lineWidth: contrast == .increased ? 2 : 1.5)
         }
         .padding(3).frame(height: 36)
         .background(.quaternary, in: .rect(cornerRadius: 5))
+        .help(description)
         .accessibilityHidden(true)
       }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text(name))
-      .accessibilityValue(String(localized: .macPeak(value)))
-      .help(String(localized: .macPeak(value)))
     }
   }
 }
