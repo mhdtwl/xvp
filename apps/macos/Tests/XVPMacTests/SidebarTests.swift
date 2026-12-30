@@ -6,6 +6,38 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+  private func panel(_ host: NSView, width: CGFloat, height: CGFloat) -> NSPanel {
+    let panel = NSPanel(
+      contentRect: NSRect(x: 0, y: 0, width: width, height: height),
+      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    panel.isReleasedWhenClosed = false
+    panel.contentView = host
+    host.layoutSubtreeIfNeeded()
+    return panel
+  }
+
+  @Test(arguments: [true, false], [0.0, 15.0])
+  func startOverIsOnlyOfferedWhenThereIsAChoice(_ resumes: Bool, _ position: Double) throws {
+    _ = NSApplication.shared
+    let name = UUID().uuidString
+    let store = try #require(UserDefaults(suiteName: name))
+    defer { store.removePersistentDomain(forName: name) }
+    let settings = Preferences(store: store)
+    settings.resumes = resumes
+    let history = History(file: .temporaryDirectory.appending(path: name))
+    let url = try #require(URL(string: "https://example.org/film.mp4"))
+    let entry = History.Entry(url: url, title: name, position: position, duration: 60, date: .now)
+    let row = WelcomeView(history: history, preferences: settings).recentRow(entry)
+    let host = NSHostingView(rootView: row.environment(\.accessibilityEnabled, true))
+    let panel = panel(host, width: 360, height: 56)
+    defer { panel.close() }
+    let actions = (host.accessibilityChildren() ?? []).flatMap { item in
+      ((item as AnyObject).accessibilityCustomActions?() ?? []).map(\.name)
+    }
+    #expect(actions.contains(String(localized: .macRemoveFromRecents)))
+    #expect(actions.contains(String(localized: .macStartOver)) == (resumes && position > 0))
+  }
+
   @Test(arguments: LoopEnd.allCases)
   func eachLoopHandleExposesTenthsToVoiceOver(_ end: LoopEnd) throws {
     _ = NSApplication.shared
@@ -14,13 +46,8 @@ import XVP
       _ in
     }
     let host = NSHostingView(rootView: control.environment(\.accessibilityEnabled, true))
-    let panel = NSPanel(
-      contentRect: NSRect(x: 0, y: 0, width: 320, height: 24),
-      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    panel.isReleasedWhenClosed = false
+    let panel = panel(host, width: 320, height: 24)
     defer { panel.close() }
-    panel.contentView = host
-    host.layoutSubtreeIfNeeded()
     let label = String(localized: end == .start ? .macSetLoopStart : .macSetLoopEnd)
     let slider = try #require(
       (host.accessibilityChildren() ?? []).map { $0 as AnyObject }.first {
@@ -50,13 +77,8 @@ import XVP
       rootView: section.font(.subheadline)
         .environment(\.accessibilityEnabled, true)
         .environment(\.layoutDirection, direction))
-    let panel = NSPanel(
-      contentRect: NSRect(x: 0, y: 0, width: 262, height: 100),
-      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    panel.isReleasedWhenClosed = false
+    let panel = panel(host, width: 262, height: 100)
     defer { panel.close() }
-    panel.contentView = host
-    host.layoutSubtreeIfNeeded()
     let label = String(localized: .macLoadedAhead)
     let rows = (host.accessibilityChildren() ?? []).map { $0 as AnyObject }.filter {
       $0.accessibilityLabel?() == label

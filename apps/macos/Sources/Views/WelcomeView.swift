@@ -5,12 +5,13 @@ struct WelcomeView: View {
   @Environment(\.accessibilityReduceTransparency) private var solid
   @Environment(\.colorSchemeContrast) private var contrast
   let history: History
+  var preferences = Preferences.shared
   @State private var selection: URL?
   @State private var query = ""
   @FocusState private var search: Bool
 
   private var showsHistory: Bool {
-    !windows.privateWelcome && Preferences.shared.remembersHistory
+    !windows.privateWelcome && preferences.remembersHistory
   }
 
   private var entries: [History.Entry] {
@@ -141,17 +142,14 @@ struct WelcomeView: View {
 
   @ViewBuilder private var recentList: some View {
     List(entries, selection: $selection) { item in
-      RecentRow(entry: item)
-        .accessibilityAction { open(item) }
-        .accessibilityAction(named: Text(.macStartOver)) { open(item, fromStart: true) }
-        .accessibilityAction(named: Text(.macRemoveFromRecents)) { windows.forget(item) }
+      recentRow(item)
     }
     .listStyle(.sidebar).scrollContentBackground(.hidden)
     .accessibilityLabel(Text(.macRecents))
     .contextMenu(forSelectionType: URL.self) { ids in
       if let item = entries.first(where: { ids.contains($0.id) }) {
-        Button(String(localized: .macOpen)) { open(item) }
-        if item.position > 0 {
+        Button(openTitle(item)) { open(item) }
+        if canResume(item) {
           Button(String(localized: .macStartOver)) { open(item, fromStart: true) }
         }
         if item.url.isFileURL {
@@ -174,17 +172,33 @@ struct WelcomeView: View {
     if let selected {
       HStack {
         Spacer()
-        if selected.position > 0 && Preferences.shared.resumes {
+        if canResume(selected) {
           Button(String(localized: .macStartOver)) { open(selected, fromStart: true) }
         }
-        Button(
-          selected.position > 0 && Preferences.shared.resumes
-            ? String(localized: .macResume) : String(localized: .macOpen)
-        ) { open(selected) }
-        .keyboardShortcut(.defaultAction)
+        Button(openTitle(selected)) { open(selected) }
+          .keyboardShortcut(.defaultAction)
       }
       .padding(.horizontal, 20)
     }
+  }
+
+  private func canResume(_ item: History.Entry) -> Bool {
+    preferences.resumes && item.position > 0
+  }
+
+  private func openTitle(_ item: History.Entry) -> String {
+    String(localized: canResume(item) ? .macResume : .macOpen)
+  }
+
+  func recentRow(_ item: History.Entry) -> some View {
+    RecentRow(entry: item, preferences: preferences)
+      .accessibilityAction { open(item) }
+      .accessibilityActions {
+        if canResume(item) {
+          Button(String(localized: .macStartOver)) { open(item, fromStart: true) }
+        }
+        Button(String(localized: .macRemoveFromRecents)) { windows.forget(item) }
+      }
   }
 
   private func open(_ item: History.Entry, fromStart: Bool = false) {
@@ -198,10 +212,11 @@ extension Notification.Name {
 
 private struct RecentRow: View {
   let entry: History.Entry
+  let preferences: Preferences
 
   var body: some View {
     HStack(spacing: 10) {
-      if Preferences.shared.showsPosters && !Preferences.shared.hidesSpoilers {
+      if preferences.showsPosters && !preferences.hidesSpoilers {
         RecentPoster(entry: entry)
       }
       VStack(alignment: .leading, spacing: 2) {
