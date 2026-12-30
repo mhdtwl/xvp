@@ -17,6 +17,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
   private var shaped: PlaybackQueue.Item.ID?
   /// Whether the viewer chose the size of this window.
   private var hasOwnSize = false
+  private var sizedForMusic = false
   private var beforeMini: CGRect?
   private var waiting: Task<Void, Never>?
   private var pinchStart: CGFloat?
@@ -146,6 +147,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
     let isNew = item != shaped
     shaped = item
     shape = picture
+    sizedForMusic = false
     grown = nil
     guard !session.isFullScreen else { return }
     applyLimits()
@@ -164,16 +166,16 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
   }
 
   private func takeMusic() {
-    guard shape != nil || !isShown else { return }
-    let size = Self.musicSize
+    guard !sizedForMusic else { return }
     shape = nil
     grown = nil
+    guard !session.isFullScreen else { return }
+    sizedForMusic = true
     // This also ends the fixed shape.
     window.contentResizeIncrements = CGSize(width: 1, height: 1)
     window.contentMinSize = least
-    guard !session.isFullScreen else { return }
     let middle = isShown ? window.frame.center : screen.center
-    place(WindowGeometry.center(size, on: middle, in: screen), animated: isShown)
+    place(WindowGeometry.center(Self.musicSize, on: middle, in: screen), animated: isShown)
   }
 
   private var windowShape: CGSize? {
@@ -474,7 +476,9 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
   private func leftFullScreen() {
     session.isFullScreen = false
     window.showTitleBar(session.chrome.isVisible, animated: false)
-    if let shape {
+    if session.isMusic {
+      takeMusic()
+    } else if let shape {
       applyLimits()
       // Another film may have come in the meantime.
       let frame = WindowGeometry.reshape(window.frame, to: shape, screen: screen)

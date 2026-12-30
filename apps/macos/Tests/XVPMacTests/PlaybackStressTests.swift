@@ -9,6 +9,50 @@ import Testing
 /// Run with a newline-separated list of local, seekable movies longer than 15 seconds.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["XVP_STRESS_FILES"] != nil))
 struct PlaybackStressTests {
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["XVP_MUSIC"] != nil))
+  func leavingFullScreenWithMusicAndAnOpenPanel() async throws {
+    let music = URL(filePath: try #require(ProcessInfo.processInfo.environment["XVP_MUSIC"]))
+    try await exercise { session, host in
+      let window = host.window
+      let entering = Notification(name: NSWindow.willEnterFullScreenNotification, object: window)
+      let leaving = Notification(name: NSWindow.didExitFullScreenNotification, object: window)
+      host.windowWillEnterFullScreen(entering)
+      session.open([music])
+      try await ready(session, music)
+      host.windowDidExitFullScreen(leaving)
+      try await Task.sleep(for: .milliseconds(500))
+      #expect(window.frame.size == PlayerWindowController.musicSize)
+      session.panel = .audio
+      let canvas = NSHostingView(
+        rootView: PlayerScreen(session: session).environment(\.accessibilityEnabled, true))
+      canvas.sizingOptions = []
+      window.contentView = canvas
+      let title = session.player.info.title ?? session.title
+      for width in [616, 730, 960] {
+        let size = CGSize(width: width, height: 420)
+        window.setContentSize(size)
+        window.center()
+        try await Task.sleep(for: .milliseconds(420))
+        let elements = (canvas.accessibilityChildren() ?? []).map { $0 as AnyObject }
+        let details = try #require(
+          elements.first {
+            let label: String? = $0.accessibilityLabel?()
+            let value: String? = $0.accessibilityValue?()
+            return label?.contains(title) == true || value?.contains(title) == true
+          }?.accessibilityFrame?())
+        let controls = try #require(
+          elements.first {
+            $0.accessibilityLabel?() == String(localized: .macControls)
+          }?.accessibilityFrame?())
+        #expect(abs(controls.midX - details.midX) < 2)
+        #expect(!controls.intersects(details))
+        host.windowWillEnterFullScreen(entering)
+        host.windowDidExitFullScreen(leaving)
+        #expect(window.frame.size == size)
+      }
+    }
+  }
+
   @Test func fitAndRotateKeepTheWindowOnScreen() async throws {
     try await exercise { session, host in
       session.chrome.hold(.keyboard, true)

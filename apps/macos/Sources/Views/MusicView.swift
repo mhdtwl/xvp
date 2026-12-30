@@ -3,6 +3,7 @@ import SwiftUI
 /// Shows the cover, for sound without a picture.
 struct MusicView: View {
   let session: Session
+  let panelWidth: CGFloat
   @Environment(\.titleBarHeight) private var titleBar
 
   var body: some View {
@@ -21,14 +22,16 @@ struct MusicView: View {
           details(title: info.title ?? session.title, tags: info.tags, compact: true)
         }
       }
+      .accessibilityElement(children: .combine)
+      .help(
+        [info.title ?? session.title, info.tags["artist"], info.tags["album"]].compactMap { $0 }
+          .joined(separator: "\n")
+      )
+      .accessibilityHidden(session.panel != nil && panelWidth == 0)
       .padding(.horizontal, 28).padding(.top, titleBar + Layout.margin)
       .padding(.bottom, (session.controlsFrame?.height ?? 90) + 26)
-      .accessibilityElement(children: .combine)
+      .padding(.trailing, panelWidth)
     }
-    .help(
-      [info.title ?? session.title, info.tags["artist"], info.tags["album"]].compactMap { $0 }
-        .joined(separator: "\n")
-    )
   }
 
   private func details(title: String, tags: [String: String], compact: Bool = false) -> some View {

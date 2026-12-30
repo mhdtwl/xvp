@@ -9,13 +9,17 @@ struct PlayerScreen: View {
   @State private var titleBar: CGFloat = 0
   @State private var canvasWidth: CGFloat = 0
 
+  private var panelWidth: CGFloat {
+    session.panel != nil && PanelLayer.fitsBesideControls(in: canvasWidth) ? PanelLayer.width : 0
+  }
+
   var body: some View {
     ZStack {
       PictureArea(session: session)
       if session.isMiniPlayer {
         MiniPlayer(session: session)
       } else {
-        if session.isMusic { MusicView(session: session) }
+        if session.isMusic { MusicView(session: session, panelWidth: panelWidth) }
         Stage(session: session)
           .overlay(alignment: .topTrailing) {
             if session.isMusic && !session.isFullScreen && session.panel == nil {
@@ -60,11 +64,7 @@ struct PlayerScreen: View {
       WaitingView(player: session.player)
       if !session.isMiniPlayer { ControllerLayer(session: session) }
       if !session.player.pictureInPicture.isActive {
-        UpNext(session: session)
-          .padding(
-            .trailing,
-            session.panel == nil || !PanelLayer.fitsBesideControls(in: canvasWidth)
-              ? 0 : PanelLayer.width)
+        UpNext(session: session).padding(.trailing, panelWidth)
       }
       if !session.isMiniPlayer { Notes(session: session) }
       PanelLayer(session: session)
