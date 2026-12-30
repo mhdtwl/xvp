@@ -53,6 +53,12 @@ struct PlaybackControlsTests {
     #expect(keys.help("Mute", .mute) == "Mute (M)")
     keys.assign("u", to: .mute)
     #expect(keys.help("Mute", .mute) == "Mute (U)")
+    keys.assign("⌥⇧n", to: .nextChapter)
+    let commands = ShortcutsView.playbackKeys(keys)
+    let entries = (commands.navigation + commands.playback).flatMap(\.keys)
+    for action in KeyBindings.Command.allCases {
+      #expect(entries.contains(keys[action].uppercased()))
+    }
   }
 
   @Test func compactControlsKeepActiveToolsWithinReach() {

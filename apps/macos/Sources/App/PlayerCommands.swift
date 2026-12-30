@@ -449,8 +449,8 @@ struct SleepItems: View {
   let session: Session
 
   var body: some View {
-    if let remaining = session.sleepRemaining {
-      Button(String(localized: .macCancelTimer(remaining))) { session.setSleep(nil) }
+    if let remaining = session.secondsUntilSleep {
+      Button(String(localized: .macCancelTimer(Timecode.text(remaining)))) { session.setSleep(nil) }
       Divider()
     }
     ForEach([15, 30, 45, 60, 90], id: \.self) { minutes in

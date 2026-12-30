@@ -29,7 +29,7 @@ struct ControllerView: View {
         row(slider: false, tools: priority, list: false)
         row(slider: false, tools: [], list: false)
       }
-      TimeRow(session: session).playbackCoordinates()
+      TimeRow(session: session, width: width).playbackCoordinates()
     }
     .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, Self.bottom)
     .frame(width: max(width, 0))
@@ -351,19 +351,27 @@ private struct ControlMenu<Items: View>: View {
 /// The position, the timeline and what is left. A broadcast only says that it is live.
 private struct TimeRow: View {
   let session: Session
+  let width: CGFloat
 
   var body: some View {
     let player = session.player
     HStack(spacing: 8) {
       if session.sleep != nil {
-        Menu {
-          SleepItems(session: session)
-        } label: {
-          Image(systemName: "moon.fill").foregroundStyle(.tint)
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+          let remaining = session.secondsUntilSleep ?? 0
+          Menu {
+            SleepItems(session: session)
+          } label: {
+            HStack(spacing: 4) {
+              Image(systemName: "moon.fill").foregroundStyle(.tint)
+              if width >= 420 { Text(Timecode.text(remaining)) }
+            }
+          }
+          .menuIndicator(.hidden).menuStyle(.borderlessButton).fixedSize()
+          .accessibilityLabel(String(localized: .macSleepTimer))
+          .accessibilityValue(Timecode.spoken(remaining))
+          .help(String(localized: .macTimerRemaining(Timecode.spoken(remaining))))
         }
-        .menuIndicator(.hidden).menuStyle(.borderlessButton).fixedSize()
-        .accessibilityLabel(String(localized: .macSleepTimer))
-        .help(String(localized: .macSleepTimer))
       }
       if session.isPrivate {
         Image(systemName: "lock.fill")

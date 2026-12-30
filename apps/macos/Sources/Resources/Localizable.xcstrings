@@ -8652,6 +8652,24 @@
           }
         }
       }
+    },
+    "mac.timerRemaining": {
+      "comment": "Mac interface, ControllerView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep timer · %@ left"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤقت النوم · المتبقي %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

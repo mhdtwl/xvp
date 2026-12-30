@@ -2,18 +2,15 @@ import SwiftUI
 
 /// Keys and gestures that work in the window of a film and are not in the menus.
 struct ShortcutsView: View {
-  private struct Entry: Identifiable {
+  struct Entry: Identifiable {
     let keys: [String]
     let action: String
     var id: [String] { keys }
   }
 
-  private func key(_ command: KeyBindings.Command) -> String {
-    Preferences.shared.keys[command].uppercased()
-  }
-
-  private var navigation: [Entry] {
-    [
+  static func playbackKeys(_ keys: KeyBindings) -> (navigation: [Entry], playback: [Entry]) {
+    func key(_ command: KeyBindings.Command) -> String { keys[command].uppercased() }
+    let navigation = [
       Entry(
         keys: [String(localized: .macSpace), key(.play)], action: String(localized: .macPlayOrPause)
       ),
@@ -26,18 +23,22 @@ struct ShortcutsView: View {
       Entry(
         keys: [String(localized: .macPageUp), String(localized: .macPageDown)],
         action: String(localized: .macPreviousOrNextFile)),
+      Entry(keys: [key(.previousChapter)], action: String(localized: .macPreviousChapter)),
+      Entry(keys: [key(.nextChapter)], action: String(localized: .macNextChapter)),
+      Entry(keys: ["⌥⌘J"], action: String(localized: .macBackToPreviousPosition)),
     ]
-  }
-  private var playback: [Entry] {
-    [
+    let playback = [
       Entry(keys: ["↑", "↓"], action: String(localized: .macVolumeAction)),
       Entry(keys: [key(.mute)], action: String(localized: .macMute)),
       Entry(keys: [key(.slower), key(.faster)], action: String(localized: .macSlowerOrFaster)),
       Entry(keys: [key(.normal)], action: String(localized: .macNormalSpeed)),
       Entry(keys: [key(.captions)], action: String(localized: .macSubtitles)),
       Entry(keys: [key(.fullScreen)], action: String(localized: .macFullScreen)),
-      Entry(keys: ["Esc"], action: String(localized: .macCloseThePanelOrLeaveFullScreen)),
+      Entry(keys: [key(.loop)], action: String(localized: .macLoopShortcut)),
+      Entry(keys: ["⌘F"], action: String(localized: .macFindALine)),
+      Entry(keys: ["⎋"], action: String(localized: .macCloseThePanelOrLeaveFullScreen)),
     ]
+    return (navigation, playback)
   }
 
   private static let gestures: [Entry] = [
@@ -66,8 +67,9 @@ struct ShortcutsView: View {
     VStack(alignment: .leading, spacing: 16) {
       TextField(String(localized: .macFindAShortcutOrGesture), text: $query)
         .textFieldStyle(.roundedBorder)
-      let navigation = matching(navigation)
-      let playback = matching(playback)
+      let commands = Self.playbackKeys(Preferences.shared.keys)
+      let navigation = matching(commands.navigation)
+      let playback = matching(commands.playback)
       let gestures = matching(Self.gestures)
       if navigation.isEmpty && playback.isEmpty && gestures.isEmpty {
         ContentUnavailableView.search(text: query)

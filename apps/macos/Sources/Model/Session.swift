@@ -706,7 +706,7 @@ extension Session {
     setSleep(nil)
   }
 
-  var sleepRemaining: String? {
+  var secondsUntilSleep: TimeInterval? {
     guard let sleep else { return nil }
     let left: TimeInterval
     switch sleep {
@@ -714,6 +714,6 @@ extension Session {
     case .chapter(let end): left = end - player.currentTime
     case .item: left = (player.duration ?? 0) - player.currentTime
     }
-    return Timecode.text(max(0, left.rounded(.up)))
+    return max(0, left.rounded(.up))
   }
 }
