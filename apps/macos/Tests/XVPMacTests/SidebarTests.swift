@@ -7,6 +7,27 @@ import XVP
 
 @Suite(.serialized) struct SidebarTests {
   @Test(arguments: LayoutDirection.allCases)
+  func longTitlesStayInsideTheMusicPlayer(_ direction: LayoutDirection) {
+    _ = NSApplication.shared
+    for text in [
+      "XVP", String(repeating: "A long track title ", count: 15),
+      String(repeating: "موسيقى مسائية ", count: 20),
+    ] {
+      for width: CGFloat in [90, 130, 180, 246, 400] {
+        let title = MusicTitle(text: text)
+          .font(.headline).frame(width: width)
+          .environment(\.layoutDirection, direction)
+        let size = NSHostingView(rootView: title).fittingSize
+        let single = NSHostingView(rootView: Text("XVP").font(.headline)).fittingSize
+        #expect(size.width == width && size.height > 0 && size.height < single.height * 2)
+      }
+    }
+    #expect(MusicTitle.distance(text: 220, available: 240) == 0)
+    #expect(MusicTitle.distance(text: 280, available: 240) == 40)
+    #expect(MusicTitle.distance(text: 280, available: 0) == 0)
+  }
+
+  @Test(arguments: LayoutDirection.allCases)
   func largePanelLabelsCanUseTheWholeRow(_ direction: LayoutDirection) {
     _ = NSApplication.shared
     let title = String(localized: .macUseTheCaptionStyleOfTheMac)
