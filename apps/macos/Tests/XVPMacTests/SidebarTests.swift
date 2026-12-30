@@ -6,6 +6,24 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+  @Test func welcomeCanFillWideAndPortraitDisplays() throws {
+    _ = NSApplication.shared
+    let history = History(file: URL.temporaryDirectory.appending(path: UUID().uuidString))
+    let window = Windows.welcomeWindow(history: history)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    let content = try #require(window.contentView?.subviews.first)
+    for (width, height) in [(3440, 1440), (900, 1600), (512, 820), (360, 380), (764, 412)] {
+      let size = CGSize(width: width, height: height)
+      #expect(window.contentMaxSize.width >= size.width)
+      #expect(window.contentMaxSize.height >= size.height)
+      #expect(window.contentMinSize.width <= size.width)
+      window.setContentSize(size)
+      window.layoutIfNeeded()
+      #expect(content.bounds.size == size)
+    }
+  }
+
   @Test func miniPlayerHelpFollowsShortcutChanges() async throws {
     _ = NSApplication.shared
     let name = UUID().uuidString

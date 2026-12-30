@@ -348,8 +348,8 @@ import XVP
     window.titleVisibility = .hidden
     window.titlebarAppearsTransparent = true
     window.isMovableByWindowBackground = true
-    window.contentMinSize = NSSize(width: 690, height: 380)
-    window.contentMaxSize = NSSize(width: 1090, height: 560)
+    window.collectionBehavior = [.fullScreenPrimary, .managed]
+    window.contentMinSize = NSSize(width: 360, height: 380)
     let view = NSHostingView(rootView: WelcomeView(history: history))
     view.sizingOptions = []
     view.safeAreaRegions = []

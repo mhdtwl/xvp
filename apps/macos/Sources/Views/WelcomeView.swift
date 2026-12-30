@@ -30,12 +30,31 @@ struct WelcomeView: View {
 
   var body: some View {
     GeometryReader { area in
-      HStack(spacing: 0) {
-        launcher.frame(width: area.size.width * 0.51)
+      let stacked = area.size.width < 690
+      let compact = stacked && area.size.height < 660
+      // Center the two columns together, even on a wide display.
+      let half = area.size.width / 2
+      let leading = min(half, max(480, half - 80))
+      let layout =
+        stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+      layout {
+        launcher(compact: compact)
+          .frame(maxWidth: 480)
+          .frame(
+            width: stacked ? nil : leading,
+            height: stacked ? (compact ? 100 : 380) : nil, alignment: .trailing
+          )
           .accessibilityElement(children: .contain)
         Divider()
-        recent.accessibilityElement(children: .contain)
+        recent
+          .frame(maxWidth: 640, maxHeight: stacked ? .infinity : recentHeight)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: stacked ? .center : .leading)
+          .background {
+            if !solid && contrast != .increased { Rectangle().fill(.regularMaterial) }
+          }
+          .accessibilityElement(children: .contain)
       }
+      .frame(width: area.size.width, height: area.size.height)
     }
     .background(Color(nsColor: .windowBackgroundColor))
     .ignoresSafeArea()
@@ -48,22 +67,35 @@ struct WelcomeView: View {
     .onChange(of: history.entries.map(\.id)) { if selected == nil { selection = nil } }
   }
 
-  private var launcher: some View {
-    VStack(spacing: 0) {
+  /// A short list stays by the launcher. Searching never moves the field.
+  private var recentHeight: CGFloat {
+    let count = showsHistory ? history.entries.count : 0
+    return max(460, 150 + 54 * CGFloat(count))
+  }
+
+  private func launcher(compact: Bool) -> some View {
+    let layout = compact ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 0))
+    let icon: CGFloat = compact ? 44 : 108
+    return layout {
       Image(nsImage: NSApp.applicationIconImage)
-        .resizable().scaledToFit().frame(width: 108, height: 108)
+        .resizable().scaledToFit().frame(width: icon, height: icon)
         .accessibilityHidden(true)
-      Text(.macXvp).font(.system(size: 32, weight: .semibold)).accessibilityAddTraits(.isHeader)
-      if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
-        as? String
+      Text(.macXvp).font(compact ? .title2.bold() : .system(size: 32, weight: .semibold))
+        .accessibilityAddTraits(.isHeader)
+      if !compact,
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
+          as? String
       {
         Text(.macVersion(version)).foregroundStyle(.secondary).padding(.top, 2)
       }
-      if windows.privateWelcome {
+      if windows.privateWelcome && !compact {
         Label(String(localized: .macPrivateWindow), systemImage: "lock.fill")
           .font(.callout).foregroundStyle(.secondary).padding(.top, 6)
       }
-      VStack(spacing: 9) {
+      if compact { Spacer(minLength: 0) }
+      let actions =
+        compact ? AnyLayout(HStackLayout(spacing: 9)) : AnyLayout(VStackLayout(spacing: 9))
+      actions {
         action(.macOpenFile, "folder") {
           Task { await windows.pickFiles(privately: windows.privateWelcome) }
         }.help(Text(.macOpenFilesOrAFolderO))
@@ -75,14 +107,27 @@ struct WelcomeView: View {
           windows.privateWelcome ? "arrow.uturn.backward" : "lock"
         ) {
           windows.privateWelcome.toggle()
-        }
+        }.help(Text(windows.privateWelcome ? .macReturnToStandardWindow : .macOpenPrivateWindow))
       }
-      .padding(.top, 24)
-      .frame(maxWidth: 268)
-      .padding(.horizontal, 22)
+      .labelStyle(LauncherLabel(compact: compact))
+      .padding(.top, compact ? 0 : 24)
+      .frame(maxWidth: compact ? 156 : 268)
     }
+    .padding(.horizontal, 22)
+    .padding(.top, compact ? 30 : 0)
     .padding(.bottom, 6)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  private struct LauncherLabel: LabelStyle {
+    let compact: Bool
+    func makeBody(configuration: Configuration) -> some View {
+      if compact {
+        Label(configuration).labelStyle(.iconOnly).frame(maxWidth: .infinity)
+      } else {
+        Label(configuration).labelStyle(.titleAndIcon)
+      }
+    }
   }
 
   private func action(
@@ -94,7 +139,6 @@ struct WelcomeView: View {
       } icon: {
         Image(systemName: symbol).frame(width: 20)
       }
-      .labelStyle(.titleAndIcon)
       .frame(maxWidth: .infinity, minHeight: 25, alignment: .leading)
       .padding(.horizontal, 5)
       .contentShape(.rect)
@@ -130,13 +174,6 @@ struct WelcomeView: View {
     }
     .padding(.top, 24).padding(.bottom, 12)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background {
-      if solid || contrast == .increased {
-        Color(nsColor: .windowBackgroundColor)
-      } else {
-        Rectangle().fill(.regularMaterial)
-      }
-    }
     .onReceive(NotificationCenter.default.publisher(for: .focusHistory)) { _ in search = true }
   }
 
