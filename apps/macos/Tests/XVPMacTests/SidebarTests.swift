@@ -6,6 +6,39 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+  @Test func findFollowsTheKeyWindow() throws {
+    _ = NSApplication.shared
+    let windows = Windows()
+    let movie = NSWindow(
+      contentRect: CGRect(x: 0, y: 0, width: 400, height: 300),
+      styleMask: [.titled], backing: .buffered, defer: false)
+    movie.isReleasedWhenClosed = false
+    defer {
+      windows.close(.welcome)
+      movie.close()
+    }
+    movie.makeKeyAndOrderFront(nil)
+    // The test runner can be a background process. Drive the same notifications AppKit sends.
+    let center = NotificationCenter.default
+    let before = Set(NSApp.windows)
+    windows.show(.welcome)
+    let welcome = try #require(NSApp.windows.first { !before.contains($0) && $0.isVisible })
+    center.post(name: NSWindow.didBecomeKeyNotification, object: movie)
+    try #require(windows.keyWindow === movie)
+    for _ in 0..<8 {
+      windows.show(.welcome)
+      center.post(name: NSWindow.didBecomeKeyNotification, object: welcome)
+      center.post(name: NSWindow.didResignKeyNotification, object: movie)
+      #expect(windows.welcomeIsKey)
+      #expect(windows.keyWindow !== movie)
+      movie.makeKeyAndOrderFront(nil)
+      center.post(name: NSWindow.didResignKeyNotification, object: welcome)
+      center.post(name: NSWindow.didBecomeKeyNotification, object: movie)
+      #expect(!windows.welcomeIsKey)
+      #expect(windows.keyWindow === movie)
+    }
+  }
+
   @Test(arguments: LayoutDirection.allCases)
   func longTitlesStayInsideTheMusicPlayer(_ direction: LayoutDirection) {
     _ = NSApplication.shared

@@ -15,13 +15,15 @@ struct PlayerCommands: Commands {
         }
         .keyboardShortcut("f")
         .disabled(
-          !session.canSeek || session.lines.isEmpty || session.window?.window.isKeyWindow != true)
+          !session.canSeek || session.lines.isEmpty || Windows.shared.keyWindow == nil
+            || Windows.shared.keyWindow !== session.window?.window)
       } else {
         Button(String(localized: .macFindInRecents)) {
           NotificationCenter.default.post(name: .focusHistory, object: nil)
         }
         .keyboardShortcut("f").disabled(
-          !Windows.shared.welcomeIsKey || Windows.shared.privateWelcome)
+          !Windows.shared.welcomeIsKey || Windows.shared.privateWelcome
+            || !Preferences.shared.remembersHistory || History.shared.entries.isEmpty)
       }
     }
     CommandGroup(replacing: .toolbar) { ViewItems(session: Windows.shared.front) }

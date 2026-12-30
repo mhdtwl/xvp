@@ -8,7 +8,30 @@ import XVP
   static let shared = Windows()
   var privateWelcome = false
   var privateAddress = false
-  var welcomeIsKey: Bool { others[.welcome]?.isKeyWindow == true }
+  private(set) weak var keyWindow: NSWindow?
+
+  init() {
+    // A settings or Welcome window can take the keyboard without changing the front film.
+    let center = NotificationCenter.default
+    center.addObserver(
+      self, selector: #selector(becameKey), name: NSWindow.didBecomeKeyNotification, object: nil)
+    center.addObserver(
+      self, selector: #selector(resignedKey), name: NSWindow.didResignKeyNotification, object: nil)
+  }
+
+  @objc private func becameKey(_ note: Notification) {
+    keyWindow = note.object as? NSWindow
+  }
+
+  @objc private func resignedKey(_ note: Notification) {
+    if note.object as? NSWindow === keyWindow { keyWindow = nil }
+  }
+
+  var welcomeIsKey: Bool {
+    guard let keyWindow else { return false }
+    return keyWindow === others[.welcome]
+  }
+
   var openPrivately: Bool {
     if welcomeIsKey { return privateWelcome }
     return front?.isPrivate ?? false
