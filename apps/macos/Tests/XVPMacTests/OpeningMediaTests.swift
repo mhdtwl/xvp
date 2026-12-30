@@ -176,6 +176,35 @@ struct OpeningMediaTests {
     }
     #expect(card.fittingSize.height > hidden)
     #expect(session.queue.currentIndex == 0)
+
+    session.chrome.hold(.keyboard, true)
+    let canvas = NSHostingView(
+      rootView: PlayerScreen(session: session).environment(\.accessibilityEnabled, true))
+    canvas.sizingOptions = []
+    let panel = NSPanel(
+      contentRect: CGRect(origin: .zero, size: WindowGeometry.least),
+      styleMask: [.titled, .nonactivatingPanel, .fullSizeContentView], backing: .buffered,
+      defer: false)
+    panel.isReleasedWhenClosed = false
+    panel.contentView = canvas
+    defer { panel.close() }
+    for y in [0.0, 0.5, 1.0] {
+      session.preferences.controllerPlace = CGPoint(x: 0.5, y: y)
+      session.showsStatistics = true
+      try await Task.sleep(for: .milliseconds(200))
+      canvas.layoutSubtreeIfNeeded()
+      let elements = (canvas.accessibilityChildren() ?? []).map { $0 as AnyObject }
+      let controls = try #require(
+        elements.first {
+          $0.accessibilityLabel?() == String(localized: .macControls)
+        }?.accessibilityFrame?())
+      for label in [String(localized: .macPlayNext), String(localized: .macStopAfterThisVideo)] {
+        let button = try #require(
+          elements.first { $0.accessibilityLabel?() == label }?.accessibilityFrame?())
+        #expect(panel.frame.contains(button))
+        #expect(!controls.intersects(button))
+      }
+    }
   }
 
   @Test func droppingSubtitlesAgainKeepsTheMovieAndTrack() async throws {

@@ -130,17 +130,23 @@ struct UpNext: View {
       length > 25, (0...8).contains(length - player.clock.time)
     {
       let next = queue.items[(index + 1) % queue.items.count]
-      VStack(alignment: .leading, spacing: 7) {
-        Text(String(localized: .macUpNext)).font(.caption.bold()).foregroundStyle(.secondary)
-        Text(next.nowPlaying?.title ?? next.source.url?.lastPathComponent ?? "").lineLimit(1)
-        HStack {
-          Button(String(localized: .macPlayNext)) { session.playNext() }
-          Button(String(localized: .macStopAfterThisVideo)) { session.skipNextAdvance = true }
+      let title = next.nowPlaying?.title ?? next.source.url?.lastPathComponent ?? ""
+      let actions = HStack {
+        Button(String(localized: .macPlayNext)) { session.playNext() }
+          .accessibilityHint(title)
+        Button(String(localized: .macStopAfterThisVideo)) { session.skipNextAdvance = true }
+      }
+      ViewThatFits {
+        VStack(alignment: .leading, spacing: 7) {
+          Text(String(localized: .macUpNext)).font(.caption.bold()).foregroundStyle(.secondary)
+          Text(title).lineLimit(1).truncationMode(.middle)
+          actions
         }
-      }.padding(14).onPane(cornerRadius: 24)
-        .frame(maxWidth: 310)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-        .padding(.top, 44).padding(.trailing, 16)
+        .padding(14).onPane(cornerRadius: 24).frame(maxWidth: 310)
+        actions.controlSize(.small).padding(.horizontal, 8).padding(.vertical, 3)
+          .onPane(cornerRadius: 14).help(title)
+        Color.clear.frame(width: 0, height: 0)
+      }
     }
   }
 }

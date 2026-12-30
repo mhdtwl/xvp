@@ -9,6 +9,34 @@ import Testing
 /// Run with a newline-separated list of local, seekable movies longer than 15 seconds.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["XVP_STRESS_FILES"] != nil))
 struct PlaybackStressTests {
+  @Test func resumeActionAvoidsMovedControls() async throws {
+    try await exercise { session, host in
+      session.player.pause()
+      session.chrome.hold(.keyboard, true)
+      let canvas = NSHostingView(
+        rootView: PlayerScreen(session: session).environment(\.accessibilityEnabled, true))
+      canvas.sizingOptions = []
+      host.window.contentView = canvas
+      host.window.setContentSize(WindowGeometry.least)
+      session.resumedAt = 3661
+      for y in [0.0, 0.5, 1.0] {
+        session.preferences.controllerPlace = CGPoint(x: 0.5, y: y)
+        try await Task.sleep(for: .milliseconds(340))
+        let elements = (canvas.accessibilityChildren() ?? []).map { $0 as AnyObject }
+        let controls = try #require(
+          elements.first {
+            $0.accessibilityLabel?() == String(localized: .macControls)
+          }?.accessibilityFrame?())
+        let button = try #require(
+          elements.first {
+            $0.accessibilityLabel?() == String(localized: .macStartFromBeginning)
+          }?.accessibilityFrame?())
+        #expect(host.window.frame.contains(button))
+        #expect(!button.intersects(controls))
+      }
+    }
+  }
+
   @Test(.enabled(if: ProcessInfo.processInfo.environment["XVP_MUSIC"] != nil))
   func leavingFullScreenWithMusicAndAnOpenPanel() async throws {
     let music = URL(filePath: try #require(ProcessInfo.processInfo.environment["XVP_MUSIC"]))

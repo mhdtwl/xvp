@@ -63,9 +63,6 @@ struct PlayerScreen: View {
       if let failure = session.failure { FailureView(session: session, error: failure) }
       WaitingView(player: session.player)
       if !session.isMiniPlayer { ControllerLayer(session: session) }
-      if !session.player.pictureInPicture.isActive {
-        UpNext(session: session).padding(.trailing, panelWidth)
-      }
       if !session.isMiniPlayer { Notes(session: session) }
       PanelLayer(session: session)
     }
