@@ -60,6 +60,8 @@ import XVP
   let queue: PlaybackQueue
   let scrubbing: Scrubbing
   let chrome = Chrome()
+  let monitor = PlaybackMonitor()
+  var showsStatistics = false
   let dialogue = Dialogue()
   var asksForCaptionURL = false
   var downloadingCaptions = false

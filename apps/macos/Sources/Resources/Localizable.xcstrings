@@ -8364,6 +8364,132 @@
           }
         }
       }
+    },
+    "mac.playbackStatistics": {
+      "comment": "Mac interface, InspectorView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback Statistics"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إحصائيات التشغيل"
+          }
+        }
+      }
+    },
+    "mac.lastMinute": {
+      "comment": "Mac interface, InspectorView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last minute · peak values"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر دقيقة · أعلى القيم"
+          }
+        }
+      }
+    },
+    "mac.peak": {
+      "comment": "Mac interface, InspectorView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peak of %@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أقصى قيمة %@"
+          }
+        }
+      }
+    },
+    "mac.hardware": {
+      "comment": "Mac interface, InspectorView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware decoding"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فك الترميز بالعتاد"
+          }
+        }
+      }
+    },
+    "mac.software": {
+      "comment": "Mac interface, InspectorView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Software decoding"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فك الترميز بالبرمجيات"
+          }
+        }
+      }
+    },
+    "mac.pixelDimensions": {
+      "comment": "Mac interface, InspectorView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ × %@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ × %@"
+          }
+        }
+      }
+    },
+    "mac.droppedCount": {
+      "comment": "Mac interface, InspectorView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dropped frames  %@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإطارات المفقودة  %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

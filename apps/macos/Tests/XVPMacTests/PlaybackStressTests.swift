@@ -167,6 +167,21 @@ struct PlaybackStressTests {
     }
   }
 
+  @Test func playbackFactsDoNotResizeTheMovie() async throws {
+    try await exercise { session, host in
+      let size = host.window.frame.size
+      for _ in 0..<20 {
+        session.showsStatistics = true
+        try await Task.sleep(for: .milliseconds(50))
+        session.showsStatistics = false
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(host.window.frame.size == size)
+      }
+      #expect(session.isPlaying)
+      #expect(session.monitor.numbers == nil)
+    }
+  }
+
   @Test func keyboardAndScrubbing() async throws {
     try await exercise { session, host in
       @MainActor func key(_ value: String, repeating: Bool = false) throws {

@@ -140,6 +140,15 @@ private struct ViewItems: View {
     .disabled(session == nil)
     Divider()
     Toggle(
+      String(localized: .macPlaybackStatistics),
+      isOn: Binding {
+        session?.showsStatistics ?? false
+      } set: {
+        session?.showsStatistics = $0
+      }
+    )
+    .disabled(session == nil || session?.isMusic == true)
+    Toggle(
       String(localized: .macFloatOnTop),
       isOn: Binding {
         session?.floats ?? false

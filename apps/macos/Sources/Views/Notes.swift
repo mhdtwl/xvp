@@ -13,6 +13,10 @@ struct Notes: View {
       if let time = session.resumedAt, session.player.status.isActive {
         ResumeNote(session: session, time: time).transition(.opacity)
       }
+      if session.showsStatistics && !session.isMusic && !session.player.pictureInPicture.isActive {
+        PlaybackReadout(session: session)
+          .padding(.top, session.player.secondarySubtitleTrack == nil ? 0 : 44)
+      }
     }
     .padding(Layout.margin)
     .padding(.top, titleBar)

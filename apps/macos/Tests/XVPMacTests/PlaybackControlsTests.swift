@@ -4,6 +4,19 @@ import Testing
 @testable import MacUI
 
 struct PlaybackControlsTests {
+  @Test func networkHistoryIsBoundedAndLeavesGaps() {
+    var history = NetworkHistory()
+    for i in 0..<10000 {
+      history.add(speed: Double(i), bitrate: i, buffered: Double(i % 40))
+    }
+    #expect(history.samples.count == 60)
+    #expect(history.samples.first?.speed == 9940)
+    history.add(speed: .infinity, bitrate: nil, buffered: -2)
+    #expect(history.samples.last?.speed == nil)
+    #expect(history.samples.last?.bitrate == nil)
+    #expect(history.samples.last?.buffered == nil)
+  }
+
   @Test func aVerticalDragKeepsItsTime() {
     var drag = TimelineDrag()
     #expect(drag.move(to: CGPoint(x: 50, y: 9), width: 100) == 50)
