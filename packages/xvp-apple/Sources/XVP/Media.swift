@@ -299,8 +299,20 @@ extension XVPMedia {
         options.json.withCString { xvp_apple_v1_start(address, seconds, $0) }
       }
       guard worker != 0 else { throw XVPError.invalidSource }
-      defer { xvp_apple_v1_stop(worker) }
-      return try await thumbnail(worker: worker, maximumSize: maximumSize)
+      guard url.isFileURL else {
+        defer { xvp_apple_v1_stop(worker) }
+        return try await thumbnail(worker: worker, maximumSize: maximumSize)
+      }
+      // A stopped decoder still occupies a native slot until its thread exits.
+      let result: Result<CGImage, any Error>
+      do {
+        result = .success(try await thumbnail(worker: worker, maximumSize: maximumSize))
+      } catch {
+        result = .failure(error)
+      }
+      try await stopReading(worker)
+      try Task.checkCancellation()
+      return try result.get()
     }
     if url.isFileURL { return try await LocalThumbnails.shared.make(decode) }
     return try await decode()

@@ -5,6 +5,28 @@ import XVPBridge
 @testable import XVP
 
 extension CodecTests {
+  @Test func thumbnailSlotsIncludeDecodersStillClosing() async throws {
+    let file = try #require(Bundle.module.url(forResource: "Tracks", withExtension: "mkv"))
+    // Keep six readers paused with full queues, leaving just the two thumbnail slots.
+    var readers: [UInt64] = []
+    defer { readers.forEach(xvp_apple_v1_stop) }
+    for _ in 0..<6 {
+      let id = file.absoluteString.withCString { xvp_apple_v1_decode($0, 0) }
+      try #require(id != 0)
+      readers.append(id)
+    }
+    try await withThrowingTaskGroup(of: Void.self) { batch in
+      for _ in 0..<32 {
+        batch.addTask {
+          let image = try await XVPMedia.thumbnail(file, at: 0, maximumSize: 64)
+          #expect(image.width == 64)
+        }
+      }
+      try await batch.waitForAll()
+    }
+    #expect(readers.allSatisfy { xvp_apple_v1_finished($0) == 0 })
+  }
+
   @Test func leavingAFolderCancelsWaitingThumbnails() async throws {
     let file = try #require(Bundle.module.url(forResource: "Tracks", withExtension: "mkv"))
     for _ in 0..<4 {
