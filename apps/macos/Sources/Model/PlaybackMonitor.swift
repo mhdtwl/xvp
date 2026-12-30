@@ -26,25 +26,22 @@ struct NetworkHistory {
   private(set) var numbers: PlaybackStatistics?
   private(set) var history = NetworkHistory()
   @ObservationIgnored private var readers = 0
+  @ObservationIgnored private var inspectors = 0
   @ObservationIgnored private var sampling: Task<Void, Never>?
 
-  func show(_ session: Session) {
+  func show(_ session: Session, graphs: Bool = false) {
     readers += 1
+    if graphs { inspectors += 1 }
     guard sampling == nil else { return }
     sampling = Task { [weak session, weak self] in
-      var last: PlaybackQueue.Item.ID?
       while !Task.isCancelled {
         if let session, let self {
           let item = session.queue.currentItem?.id
-          if item != last {
-            history = NetworkHistory()
-            last = item
-          }
           let sample = await session.player.statistics()
           guard !Task.isCancelled else { return }
-          if item == session.queue.currentItem?.id {
+          if item != nil, item == session.queue.currentItem?.id {
             numbers = sample
-            if !session.isFile {
+            if inspectors > 0, !session.isFile {
               history.add(
                 speed: sample.networkSpeed, bitrate: session.player.currentVideoTrack?.bitrate,
                 buffered: sample.bufferedAhead)
@@ -58,11 +55,19 @@ struct NetworkHistory {
     }
   }
 
-  func hide() {
+  func hide(graphs: Bool = false) {
+    if graphs {
+      inspectors -= 1
+      if inspectors == 0 { history = NetworkHistory() }
+    }
     readers -= 1
     guard readers == 0 else { return }
     sampling?.cancel()
     sampling = nil
+    reset()
+  }
+
+  func reset() {
     numbers = nil
     history = NetworkHistory()
   }

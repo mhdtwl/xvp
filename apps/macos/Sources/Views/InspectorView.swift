@@ -193,8 +193,8 @@ private struct PlaybackFacts: View {
   var body: some View {
     FactSection(title: String(localized: .macPlayback), key: "playback", isLast: true) {
       Fact(String(localized: .macPlayedBy), route)
-        .onAppear { session.monitor.show(session) }
-        .onDisappear { session.monitor.hide() }
+        .onAppear { session.monitor.show(session, graphs: true) }
+        .onDisappear { session.monitor.hide(graphs: true) }
       if let numbers = session.monitor.numbers {
         if numbers.frames > 0 {
           Fact(String(localized: .macFrames), numbers.frames.formatted())

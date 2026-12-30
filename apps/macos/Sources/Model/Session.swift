@@ -449,6 +449,7 @@ import XVP
     leavePlace()
     scrubbing.cancel()
     scrubbing.previous = nil
+    monitor.reset()
     showsFrames = false
     frameIndex = nil
     if sleep?.stopsThisItem == true { setSleep(nil) }

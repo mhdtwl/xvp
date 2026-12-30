@@ -5,6 +5,44 @@ import Testing
 @testable import MacUI
 
 struct SessionTests {
+  @Test func theReadoutAloneDoesNotRecordNetworkGraphs() async throws {
+    let clip = URL(filePath: #filePath).appending(path: "../../../../../testdata/Clip.mp4")
+    let server = try await Server(try Data(contentsOf: clip.standardizedFileURL))
+    let url = try #require(URL(string: "http://127.0.0.1:\(server.port)/a.mp4"))
+    let session = Session(isPrivate: true)
+    defer { session.close() }
+    session.player.isMuted = true
+    session.open([url])
+    for _ in 0..<120 where !session.isPlaying {
+      try await Task.sleep(for: .milliseconds(50))
+    }
+    try #require(session.url == url && session.isPlaying)
+    session.player.pause()
+    let monitor = session.monitor
+    monitor.show(session)
+    defer { monitor.hide() }
+    for _ in 0..<100 where monitor.numbers == nil {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    try #require(monitor.numbers != nil)
+    #expect(monitor.history.samples.isEmpty)
+
+    for _ in 0..<20 {
+      monitor.show(session, graphs: true)
+      monitor.hide(graphs: true)
+    }
+    monitor.show(session, graphs: true)
+    for _ in 0..<120 where monitor.history.samples.isEmpty {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    #expect(!monitor.history.samples.isEmpty)
+    monitor.hide(graphs: true)
+    #expect(monitor.history.samples.isEmpty)
+    #expect(monitor.numbers != nil)
+    try await Task.sleep(for: .milliseconds(1200))
+    #expect(monitor.history.samples.isEmpty)
+  }
+
   /// Gives the same film for every address. One from a file would be in the list of the last
   /// documents of this Mac.
   private final class Server {
