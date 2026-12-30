@@ -48,7 +48,8 @@ struct TimelineBar: View {
       .overlay(alignment: .bottomLeading) {
         if let pointer, session.canSeek {
           TimelinePreview(
-            session: session, time: rested ?? time(at: pointer), x: pointer, width: width)
+            session: session, time: rested ?? time(at: pointer), x: pointer, width: width,
+            precise: movingLoop || session.scrubbing.isActive)
         }
       }
       .accessibilityRepresentation { SpokenTimeline(session: session) }
@@ -57,7 +58,8 @@ struct TimelineBar: View {
           let range = session.player.timeline?.seekableRange, range.upperBound > range.lowerBound
         {
           ForEach(LoopEnd.allCases, id: \.self) { end in
-            LoopHandle(end: end, loop: loop, range: range, width: width) { next in
+            LoopHandle(end: end, loop: loop, range: range, width: width, notices: session.notices) {
+              next in
               movingLoop = next != nil
               if let next {
                 session.player.repeatedSection = next
@@ -234,6 +236,7 @@ private struct TimelinePreview: View {
   let time: TimeInterval
   let x: CGFloat
   let width: CGFloat
+  let precise: Bool
 
   private static let size = CGSize(width: 184, height: 104)
   /// Between the preview and the controls. It covers none of their buttons.
@@ -249,7 +252,11 @@ private struct TimelinePreview: View {
           Text(Session.name(of: chapter, in: session.chapters)).lineLimit(1)
             .foregroundStyle(.secondary)
         }
-        Text(Timecode.text(time, in: player.duration)).fontWeight(.semibold).monospacedDigit()
+        Text(
+          precise
+            ? Timecode.precise(time, in: player.duration) : Timecode.text(time, in: player.duration)
+        )
+        .fontWeight(.semibold).monospacedDigit()
       }
       .font(.subheadline)
     }
@@ -324,11 +331,12 @@ private struct SpokenTimeline: View {
   }
 }
 
-private struct LoopHandle: View {
+struct LoopHandle: View {
   let end: LoopEnd
   let loop: ClosedRange<Double>
   let range: ClosedRange<Double>
   let width: CGFloat
+  let notices: Notices
   let change: (ClosedRange<Double>?) -> Void
   @State private var origin: Double?
   @State private var hovered = false
@@ -363,15 +371,29 @@ private struct LoopHandle: View {
         if direction == .left || direction == .right { step(forward: direction == .right) }
       }
       .help(label)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(label)
-      .accessibilityValue(Timecode.spoken(time))
-      .accessibilityAdjustableAction { step(forward: $0 == .increment) }
+      .accessibilityRepresentation {
+        Slider(
+          value: Binding(get: { time }, set: adjust),
+          in: range, step: min(0.1, length)
+        ) { Text(label) }
+        .accessibilityValue(Timecode.spoken(time, tenths: true))
+      }
       .position(x: x + (end == .start ? -5 : 5), y: TimelineBar.height / 2)
   }
 
   private func step(forward: Bool) {
-    change(end.moving(loop, to: end.time(in: loop) + (forward ? 0.1 : -0.1), in: range))
+    adjust(end.time(in: loop) + (forward ? 0.1 : -0.1))
+  }
+
+  private func adjust(_ value: Double) {
+    let next = end.moving(loop, to: value, in: range)
+    guard next != loop else { return }
+    change(next)
     change(nil)
+    notices.show(
+      "repeat",
+      String(
+        localized: .macLoopFromTo(
+          Timecode.precise(next.lowerBound), Timecode.precise(next.upperBound))))
   }
 }

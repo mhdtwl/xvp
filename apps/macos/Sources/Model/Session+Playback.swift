@@ -206,12 +206,13 @@ extension Session {
       notices.show(
         "repeat",
         String(
-          localized: .macLoopFromTo(Timecode.text(min(start, now)), Timecode.text(max(start, now)))),
+          localized: .macLoopFromTo(
+            Timecode.precise(min(start, now)), Timecode.precise(max(start, now)))),
         for: .seconds(2))
     } else {
       loopStart = player.currentTime
       notices.show(
-        "repeat", String(localized: .macLoopStartsAt(Timecode.text(player.currentTime))),
+        "repeat", String(localized: .macLoopStartsAt(Timecode.precise(player.currentTime))),
         for: .seconds(2))
     }
   }

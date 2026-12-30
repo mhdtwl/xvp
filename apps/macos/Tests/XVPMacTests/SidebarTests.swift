@@ -6,6 +6,33 @@ import XVP
 @testable import MacUI
 
 @Suite(.serialized) struct SidebarTests {
+  @Test(arguments: LoopEnd.allCases)
+  func eachLoopHandleExposesTenthsToVoiceOver(_ end: LoopEnd) throws {
+    _ = NSApplication.shared
+    let loop = 11.9...24.1
+    let control = LoopHandle(end: end, loop: loop, range: 0...60, width: 320, notices: Notices()) {
+      _ in
+    }
+    let host = NSHostingView(rootView: control.environment(\.accessibilityEnabled, true))
+    let panel = NSPanel(
+      contentRect: NSRect(x: 0, y: 0, width: 320, height: 24),
+      styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+    panel.isReleasedWhenClosed = false
+    defer { panel.close() }
+    panel.contentView = host
+    host.layoutSubtreeIfNeeded()
+    let label = String(localized: end == .start ? .macSetLoopStart : .macSetLoopEnd)
+    let slider = try #require(
+      (host.accessibilityChildren() ?? []).map { $0 as AnyObject }.first {
+        $0.accessibilityLabel?() == label
+      })
+    #expect(slider.accessibilityRole?() == .slider)
+    let time = Duration.seconds(end.time(in: loop))
+    let spoken = time.formatted(
+      .units(allowed: [.seconds], width: .wide, fractionalPart: .show(length: 1)))
+    #expect(slider.accessibilityValueDescription?() == spoken)
+  }
+
   @Test(arguments: LayoutDirection.allCases)
   func eachGraphReadsItsPeakOnce(_ direction: LayoutDirection) throws {
     _ = NSApplication.shared

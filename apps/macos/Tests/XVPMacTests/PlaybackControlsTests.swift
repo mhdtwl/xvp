@@ -4,6 +4,13 @@ import Testing
 @testable import MacUI
 
 struct PlaybackControlsTests {
+  @Test(arguments: [12, 59, 60, 3599, 3600, 7199])
+  func eachTenthHasDistinctVisualAndSpokenFeedback(_ second: Int) {
+    let times = (0...10).map { Double(second * 10 + $0) / 10 }
+    #expect(Set(times.map { Timecode.precise($0) }).count == times.count)
+    #expect(Set(times.map { Timecode.spoken($0, tenths: true) }).count == times.count)
+  }
+
   @Test func jumpingAcrossAReorderedMovieFindsEveryFrame() async throws {
     let film = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
       .appending(path: "../../../../samples/night-signal.mp4").standardizedFileURL
