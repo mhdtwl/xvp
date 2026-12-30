@@ -230,8 +230,8 @@ struct ClockWatch: View {
   }
 }
 
-/// A small picture above the pointer, with the time and the chapter.
-private struct TimelinePreview: View {
+/// A small picture by the pointer, with the time and the chapter.
+struct TimelinePreview: View {
   let session: Session
   let time: TimeInterval
   let x: CGFloat
@@ -242,40 +242,56 @@ private struct TimelinePreview: View {
   /// Between the preview and the controls. It covers none of their buttons.
   private static let gap: CGFloat = 6
 
+  @Environment(\.playerHeight) private var height
+  @Environment(\.titleBarHeight) private var titleBar
+
   var body: some View {
     let player = session.player
+    let controls = session.controlsFrame ?? .zero
+    let room = Self.room(around: controls, height: height, titleBar: titleBar)
     let half = Self.size.width / 2 + 6
-    VStack(spacing: 5) {
-      if session.permitsPreview(at: time), let image = player.previewImage { picture(image) }
-      VStack(spacing: 1) {
-        if session.permitsPreview(at: time), let chapter = player.info.chapter(at: time) {
-          Text(Session.name(of: chapter, in: session.chapters)).lineLimit(1)
-            .foregroundStyle(.secondary)
+    let allowed = session.permitsPreview(at: time)
+    let chapter = allowed ? player.info.chapter(at: time) : nil
+    let imageHeight = min(Self.size.height, room.height - (chapter == nil ? 36 : 52))
+    let label = Text(
+      precise
+        ? Timecode.precise(time, in: player.duration) : Timecode.text(time, in: player.duration)
+    ).fontWeight(.semibold).monospacedDigit()
+    ViewThatFits(in: .vertical) {
+      VStack(spacing: 5) {
+        if allowed, imageHeight >= 32, let image = player.previewImage {
+          picture(image, height: imageHeight)
         }
-        Text(
-          precise
-            ? Timecode.precise(time, in: player.duration) : Timecode.text(time, in: player.duration)
-        )
-        .fontWeight(.semibold).monospacedDigit()
+        VStack(spacing: 1) {
+          if let chapter {
+            Text(Session.name(of: chapter, in: session.chapters)).lineLimit(1)
+              .foregroundStyle(.secondary)
+          }
+          label
+        }
       }
-      .font(.subheadline)
+      label
     }
+    .font(.subheadline)
     .padding(6)
     .frame(maxWidth: Self.size.width + 12)
     .onPane(cornerRadius: 12)
-    .fixedSize()
-    .frame(width: 0, height: 0, alignment: isBelow ? .top : .bottom)
-    // It stays over the controls at both ends.
+    .fixedSize(horizontal: true, vertical: false)
+    .frame(height: room.height, alignment: room.below ? .top : .bottom)
+    .frame(width: 0, height: 0, alignment: room.below ? .top : .bottom)
     .offset(x: width > 2 * half ? min(max(x, half), width - half) : width / 2)
-    .offset(y: ControllerView.bottom + (isBelow ? Self.gap : -height - Self.gap))
+    .offset(y: ControllerView.bottom + (room.below ? Self.gap : -controls.height - Self.gap))
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
 
   /// A turned picture lies on its side in the layout, which does not know about the turn.
-  private func picture(_ image: CGImage) -> some View {
+  private func picture(_ image: CGImage, height: CGFloat) -> some View {
     let isTurned = !session.picture.turns.isMultiple(of: 2)
-    let limit = isTurned ? CGSize(width: Self.size.height, height: Self.size.width) : Self.size
+    let limit =
+      isTurned
+      ? CGSize(width: height, height: Self.size.width)
+      : CGSize(width: Self.size.width, height: height)
     let size = WindowGeometry.fit(CGSize(width: image.width, height: image.height), in: limit)
     return Image(decorative: image, scale: 1).resizable()
       .frame(width: size.width, height: size.height)
@@ -287,11 +303,14 @@ private struct TimelinePreview: View {
       .clipShape(ContainerRelativeShape())
   }
 
-  /// Controls at the top of the window have no room above them.
-  private var isBelow: Bool { (session.controlsFrame?.minY ?? 1000) < Self.size.height + 50 }
-
-  /// Of the controls.
-  private var height: CGFloat { session.controlsFrame?.height ?? 0 }
+  static func room(around controls: CGRect, height: CGFloat, titleBar: CGFloat) -> (
+    below: Bool, height: CGFloat
+  ) {
+    let above = max(0, controls.minY - titleBar - gap)
+    let below = max(0, height - controls.maxY - gap)
+    if above >= Self.size.height + 52 || above >= below { return (false, above) }
+    return (true, below)
+  }
 }
 
 /// What VoiceOver finds in place of the line.

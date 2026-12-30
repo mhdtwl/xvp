@@ -47,6 +47,7 @@ extension View {
 extension EnvironmentValues {
   /// How much of the top of the window its title bar covers. Nothing in full screen.
   @Entry var titleBarHeight: CGFloat = 0
+  @Entry var playerHeight: CGFloat = 0
 }
 
 /// Keep the action reachable when a short window leaves little space above the controls.

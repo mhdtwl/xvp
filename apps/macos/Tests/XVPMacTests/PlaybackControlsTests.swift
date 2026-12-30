@@ -4,6 +4,19 @@ import Testing
 @testable import MacUI
 
 struct PlaybackControlsTests {
+  @Test func timelinePreviewStaysBetweenTheTitleAndTheControlsOrBelowThem() throws {
+    for height: CGFloat in [192, 216, 259, 340, 1080] {
+      for title: CGFloat in [0, 32] {
+        for y in stride(from: title + 12, through: height - 99, by: 1) {
+          let controls = CGRect(x: 12, y: y, width: 316, height: 87)
+          let room = TimelinePreview.room(around: controls, height: height, titleBar: title)
+          try #require(room.height >= 28)
+          #expect(room.height <= (room.below ? height - controls.maxY : controls.minY - title))
+        }
+      }
+    }
+  }
+
   @Test(arguments: [12, 59, 60, 3599, 3600, 7199])
   func eachTenthHasDistinctVisualAndSpokenFeedback(_ second: Int) {
     let times = (0...10).map { Double(second * 10 + $0) / 10 }
