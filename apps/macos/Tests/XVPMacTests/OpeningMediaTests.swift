@@ -5,6 +5,32 @@ import Testing
 @testable import MacUI
 
 struct OpeningMediaTests {
+  @Test(arguments: ["Shows", "Shows.srt", "Shows.m3u", "Shows.xvpsession"])
+  func droppingAFolderUsesItsContentsEvenWithAFileExtension(_ name: String) async throws {
+    let files = FileManager.default
+    let base = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    let folder = base.appending(path: name)
+    try files.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? files.removeItem(at: base) }
+    for path in ["Season 10", "Season 2", "Season 2/Extras", ".ignored"] {
+      try files.createDirectory(at: folder.appending(path: path), withIntermediateDirectories: true)
+    }
+    let playable = [
+      "2.mp4", "10.mp4", "Season 2/Track.m4a", "Season 2/Extras/Film.mkv", "Season 10/Trailer.mov",
+    ]
+    for path in playable + [".other.mov", "notes.txt", "2.en.srt", ".ignored/Film.mov"] {
+      try Data().write(to: folder.appending(path: path))
+    }
+    try files.createSymbolicLink(
+      at: folder.appending(path: "Season 2/Back"), withDestinationURL: folder)
+    #expect(DropKind.intent([folder]) == .media)
+    #expect(!SavedPlayback.recognizes(folder))
+    let found = await MediaFiles.media(in: [folder])
+    #expect(
+      found.map(\.url.standardizedFileURL.path)
+        == playable.map { folder.appending(path: $0).standardizedFileURL.path })
+  }
+
   @Test func temporaryLocationsNeverPersist() {
     let source = URL(string: "https://example.org/a.m3u8?token=sample")!
     let store = History(file: .temporaryDirectory.appending(path: UUID().uuidString))

@@ -24,7 +24,7 @@ nonisolated struct SavedPlayback: Codable, Equatable {
   }
 
   static func recognizes(_ url: URL) -> Bool {
-    url.isFileURL && url.pathExtension.lowercased() == suffix
+    url.isFileURL && url.pathExtension.lowercased() == suffix && !MediaFiles.isFolder(url)
   }
 
   static func decode(_ data: Data) throws -> Self {
