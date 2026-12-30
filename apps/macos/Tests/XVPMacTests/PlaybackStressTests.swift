@@ -418,7 +418,10 @@ struct PlaybackStressTests {
         #expect(host.window.frame.size == size)
         #expect(session.queue.currentItem?.id == item && session.isPlaying)
       }
+      session.scrubbing.move(to: 3)
+      try #require(session.scrubbing.isActive && !session.player.isPlaying)
       host.toggleMiniPlayer()
+      #expect(!session.scrubbing.isActive && session.player.isPlaying)
       let mini = host.window.frame
       host.resize(to: .larger)
       try await Task.sleep(for: .milliseconds(400))
@@ -426,6 +429,11 @@ struct PlaybackStressTests {
       if let folder = ProcessInfo.processInfo.environment["XVP_CAPTURE"] {
         try await capture(host.window, name: "Mini", in: URL(filePath: folder))
       }
+      host.toggleMiniPlayer()
+      session.player.pause()
+      session.scrubbing.move(to: 4)
+      host.toggleMiniPlayer()
+      #expect(!session.scrubbing.isActive && !session.player.isPlaying)
       session.open([movies[0]])
       try await ready(session, movies[0])
       #expect(!session.isMiniPlayer)

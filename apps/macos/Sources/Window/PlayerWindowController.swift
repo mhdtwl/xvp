@@ -249,6 +249,7 @@ final class PlayerWindowController: NSObject, NSWindowDelegate {
         WindowGeometry.center(original.size, on: original.center, in: screen), display: true)
     } else {
       guard session.isMusic, !session.isFullScreen, session.failure == nil else { return }
+      session.scrubbing.end()
       session.panel = nil
       beforeMini = window.frame
       session.isMiniPlayer = true
