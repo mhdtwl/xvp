@@ -1,10 +1,39 @@
 import AppKit
+import QuickLookThumbnailing
 import Testing
 import XVP
 
 @testable import FinderMedia
 
 @Suite(.serialized) struct FinderTests {
+  /// Use the system service so missing registration cannot pass as a working thumbnail.
+  @Test(.enabled(if: ProcessInfo.processInfo.environment["XVP_FINDER"] == "1"))
+  func quickLookDeliversNewMatroskaThumbnails() async throws {
+    let source = clip
+    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try await withThrowingTaskGroup(of: Void.self) { batch in
+      for index in 0..<24 {
+        batch.addTask {
+          let file = folder.appending(path: "\(index).mkv")
+          try FileManager.default.copyItem(at: source, to: file)
+          let points = [32, 64, 128, 256][index % 4]
+          let scale = index / 4 % 2 + 1
+          let request = QLThumbnailGenerator.Request(
+            fileAt: file, size: CGSize(width: points, height: points), scale: CGFloat(scale),
+            representationTypes: .thumbnail)
+          let picture = try await QLThumbnailGenerator.shared.generateBestRepresentation(
+            for: request)
+          #expect(picture.type == .thumbnail)
+          #expect(picture.cgImage.width == points * scale)
+          #expect(picture.cgImage.height == points * scale * 9 / 16)
+        }
+      }
+      try await batch.waitForAll()
+    }
+  }
+
   @Test func movingOnCancelsOutstandingWork() async throws {
     _ = NSApplication.shared
     let preview = FinderMovie()

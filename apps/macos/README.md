@@ -38,7 +38,9 @@ Click the arrows in the top corner of a music window to switch to the floating m
 
 ## Finder and Services
 
-Launch the built app once to register its extensions. In Finder, select a local Matroska video (`.mkv`) and press Space. The preview plays silently and has a timeline. Finder chooses which extension supplies each thumbnail. Previewing a film leaves Recents and saved positions alone.
+Launch the built app once to register its extensions. In Finder, select a local Matroska video (`.mkv`) and press Space. The preview plays silently and has a timeline. In icon view, Finder can show a frame from each film. Previewing a film leaves Recents and saved positions alone.
+
+If Space works but the icons stay generic, check **Show icon preview** in Finder’s View Options and the XVP Quick Look extensions in System Settings. macOS can keep using the previous thumbnail provider after installation. After saving your work, signing out and back in gives it a fresh start.
 
 Select one HTTP or HTTPS address in an app that supports Services and choose **Services › Play in XVP**. Addresses containing credentials are refused.
 
@@ -102,5 +104,7 @@ XVP_PIP_STRESS=1 xcrun swift test --package-path apps/macos --no-parallel --filt
 ```
 
 The last command repeats the landscape resize and return test 20 times.
+
+After launching the bundled app, run `XVP_FINDER=1 xcrun swift test --package-path apps/macos --no-parallel --filter FinderTests` to check Quick Look itself. The test asks macOS for thumbnails of new copies of a Matroska clip at two scales. Running the player from SwiftPM alone does not register its extensions.
 
 To capture the system window during `PlaybackStressTests`, set `XVP_PIP_CAPTURE` to an existing folder. Add `XVP_INSPECT_PIP=1` to pause the first movie and compare its edges while resizing Picture in Picture. To capture the app's windows and side panels, run `PlaybackAppearanceTests` with `XVP_MOVIE` set to a local movie and `XVP_CAPTURE` set to an existing folder. Both kinds of capture require screen recording permission.
