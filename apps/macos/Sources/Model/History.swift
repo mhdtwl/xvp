@@ -24,6 +24,18 @@ import XVP
 
     var id: URL { url }
 
+    var remaining: TimeInterval? {
+      guard duration.isFinite, position > 0, position < duration else { return nil }
+      return (duration - position).rounded(.up)
+    }
+
+    @MainActor func preview(at fraction: Double) -> TimeInterval? {
+      guard url.isFileURL, !MediaFiles.isAudio(url), duration.isFinite, duration > 0,
+        fraction.isFinite
+      else { return nil }
+      return min(max(0, fraction) * duration, max(0, duration - 0.25))
+    }
+
     /// How much of it was seen, from 0 to 1.
     var progress: Double { duration > 0 ? min(max(position / duration, 0), 1) : 0 }
   }

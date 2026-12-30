@@ -195,7 +195,9 @@ private struct ChapterList: View {
           ForEach(chapters, id: \.start) { chapter in
             ChapterRow(
               name: Session.name(of: chapter, in: chapters), start: chapter.start,
-              isCurrent: chapter.start == current
+              isCurrent: chapter.start == current,
+              url: session.preferences.showsPosters && session.permitsPreview(at: chapter.start)
+                && session.isFile && !session.isMusic ? session.url : nil
             ) { session.go(to: chapter) }
           }
         }
@@ -221,11 +223,35 @@ private struct ChapterRow: View {
   let name: String
   let start: TimeInterval
   let isCurrent: Bool
+  let url: URL?
   let go: () -> Void
+  @State private var picture: CGImage?
+  @State private var loaded: PreviewFrame?
 
   var body: some View {
     Button(action: go) {
       HStack {
+        if let url {
+          let frame = PreviewFrame(url: url, time: start)
+          RoundedRectangle(cornerRadius: 5)
+            .fill(.quaternary)
+            .frame(width: 48, height: 30)
+            .overlay {
+              if loaded == frame, let picture {
+                Image(decorative: picture, scale: 1).resizable().scaledToFill()
+              }
+            }
+            .clipShape(.rect(cornerRadius: 5))
+            .task(id: frame) {
+              guard loaded != frame else { return }
+              try? await Task.sleep(for: .milliseconds(100))
+              let image = await frame.image()
+              if !Task.isCancelled {
+                picture = image
+                loaded = frame
+              }
+            }
+        }
         Text(name).lineLimit(2).fontWeight(isCurrent ? .semibold : .regular)
         Spacer()
         Text(Timecode.text(start)).monospacedDigit().foregroundStyle(.secondary).fixedSize()

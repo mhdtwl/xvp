@@ -70,3 +70,26 @@ import XVP
     return NSImage(cgImage: image, size: .zero)
   }
 }
+
+/// Short-lived pictures for chapters and the pointer. Nothing goes to disk.
+struct PreviewFrame: Equatable {
+  let url: URL
+  let time: Double
+  private static var decoding = 0
+  private static var waiting: [CheckedContinuation<Void, Never>] = []
+
+  func image() async -> CGImage? {
+    guard !Task.isCancelled, url.isFileURL else { return nil }
+    if Self.decoding < 2 {
+      Self.decoding += 1
+    } else {
+      await withCheckedContinuation { Self.waiting.append($0) }
+    }
+    defer {
+      if Self.waiting.isEmpty { Self.decoding -= 1 } else { Self.waiting.removeFirst().resume() }
+    }
+    guard !Task.isCancelled else { return nil }
+    let image = try? await XVPMedia.thumbnail(url, at: time, maximumSize: 160)
+    return Task.isCancelled ? nil : image
+  }
+}

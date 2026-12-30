@@ -56,6 +56,10 @@ struct WelcomeView: View {
       {
         Text(.macVersion(version)).foregroundStyle(.secondary).padding(.top, 2)
       }
+      if windows.privateWelcome {
+        Label(String(localized: .macPrivateWindow), systemImage: "lock.fill")
+          .font(.callout).foregroundStyle(.secondary).padding(.top, 6)
+      }
       VStack(spacing: 9) {
         action(.macOpenFile, "folder") {
           Task { await windows.pickFiles(privately: windows.privateWelcome) }
@@ -161,17 +165,15 @@ struct WelcomeView: View {
     }
     if let selected {
       HStack {
-        if selected.position > 0 && Preferences.shared.resumes {
-          Text(
-            .macResumePosition(Timecode.text(selected.position), Timecode.text(selected.duration))
-          )
-          .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-        }
         Spacer()
+        if selected.position > 0 && Preferences.shared.resumes {
+          Button(String(localized: .macStartOver)) { open(selected, fromStart: true) }
+        }
         Button(
           selected.position > 0 && Preferences.shared.resumes
             ? String(localized: .macResume) : String(localized: .macOpen)
         ) { open(selected) }
+        .keyboardShortcut(.defaultAction)
       }
       .padding(.horizontal, 20)
     }
@@ -197,10 +199,16 @@ private struct RecentRow: View {
       VStack(alignment: .leading, spacing: 2) {
         Text(entry.title).fontWeight(.medium).lineLimit(1)
           .truncationMode(.middle)
-        Text(place).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-          .truncationMode(.head)
+        HStack(spacing: 6) {
+          Text(place).lineLimit(1).truncationMode(.head)
+          Spacer(minLength: 0)
+          if let time = entry.remaining {
+            Text(.macTimeRemaining(Timecode.text(time))).monospacedDigit().fixedSize()
+              .accessibilityLabel(String(localized: .macTimeRemaining(Timecode.spoken(time))))
+          }
+        }
+        .font(.subheadline).foregroundStyle(.secondary)
       }
-      Spacer(minLength: 0)
     }
     .padding(.vertical, 4)
     .help(entry.url.isFileURL ? entry.url.path(percentEncoded: false) : place)
@@ -226,17 +234,43 @@ private struct RecentPoster: View {
   let entry: History.Entry
 
   private static let size = CGSize(width: 58, height: 34)
+  @State private var preview: PreviewFrame?
+  @State private var picture: CGImage?
 
   var body: some View {
     ZStack {
       Color.black
-      if let image = Posters.shared.image(for: entry) {
+      if preview?.url == entry.url, let picture {
+        Image(decorative: picture, scale: 1).resizable().scaledToFill()
+      } else if let image = Posters.shared.image(for: entry) {
         Image(nsImage: image).resizable().scaledToFill()
       } else {
         Image(systemName: symbol).foregroundStyle(.secondary)
       }
     }
     .frame(width: Self.size.width, height: Self.size.height)
+    .contentShape(.rect)
+    .onContinuousHover { phase in
+      if case .active(let point) = phase,
+        let time = entry.preview(at: (point.x / Self.size.width * 20).rounded() / 20)
+      {
+        preview = PreviewFrame(url: entry.url, time: time)
+      } else {
+        preview = nil
+        picture = nil
+      }
+    }
+    .task(id: preview) {
+      guard let preview else { return }
+      try? await Task.sleep(for: .milliseconds(90))
+      guard !Task.isCancelled else { return }
+      let image = await preview.image()
+      if !Task.isCancelled { picture = image }
+    }
+    .onDisappear {
+      preview = nil
+      picture = nil
+    }
     .overlay(alignment: .bottom) {
       if entry.progress > 0 {
         ZStack {

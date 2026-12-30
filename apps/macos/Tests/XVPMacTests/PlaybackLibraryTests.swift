@@ -5,6 +5,37 @@ import XVP
 @testable import MacUI
 
 struct PlaybackLibraryTests {
+  @Test func recentTimeAndPreviewsUseOnlyPlayablePositions() {
+    var entry = History.Entry(url: URL(filePath: "/Film.mkv"), title: "Movie", date: .now)
+    #expect(entry.remaining == nil)
+    #expect(entry.preview(at: 0.5) == nil)
+    entry.position = 118.2
+    entry.duration = 119
+    #expect(entry.remaining == 1)
+    for i in -100...1000 {
+      let time = entry.preview(at: Double(i) / 100)
+      #expect((time ?? -1) >= 0 && (time ?? 120) < entry.duration)
+    }
+    entry.position = 119
+    #expect(entry.remaining == nil)
+    entry.url = URL(string: "https://example.org/film.mp4")!
+    #expect(entry.preview(at: 0.1) == nil)
+    entry.url = URL(filePath: "/Music.mp3")
+    #expect(entry.preview(at: 0.1) == nil)
+  }
+
+  @Test func scrollingPastPicturesCancelsWork() async throws {
+    let clip = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+      .appending(path: "../../../../testdata/Clip.mp4").standardizedFileURL
+    let requests = (0..<80).map { i in
+      Task { await PreviewFrame(url: clip, time: Double(i % 10) / 10).image() }
+    }
+    for task in requests.dropLast() { task.cancel() }
+    for task in requests.dropLast() { #expect(await task.value == nil) }
+    let final = await requests.last?.value
+    #expect(final != nil)
+  }
+
   @Test func bookmarksFollowTheirMovieAndRespectPrivacy() throws {
     let path = URL.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: path) }

@@ -8184,6 +8184,24 @@
           }
         }
       }
+    },
+    "mac.timeRemaining": {
+      "comment": "Mac interface, WelcomeView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متبقٍ %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

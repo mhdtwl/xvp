@@ -345,6 +345,12 @@ private struct TimeRow: View {
   var body: some View {
     let player = session.player
     HStack(spacing: 8) {
+      if session.isPrivate {
+        Image(systemName: "lock.fill")
+          .font(.caption).foregroundStyle(.secondary)
+          .accessibilityLabel(String(localized: .macPrivateWindow))
+          .help(String(localized: .macPrivateWindow))
+      }
       if !session.isBroadcast {
         ElapsedTime(session: session)
         TimelineBar(session: session)
