@@ -176,6 +176,10 @@ private struct PlaybackItems: View {
     }
     Divider()
     SpeedMenu(session: session)
+    Menu(String(localized: .macSleepTimer), systemImage: "moon") {
+      if let session { SleepItems(session: session) }
+    }
+    .disabled(session == nil)
     Divider()
     ListItems(session: session)
   }
@@ -417,5 +421,28 @@ private struct WindowItems: View {
       "i")
     Button(String(localized: .macWelcomeToXvp)) { Windows.shared.show(.welcome) }
       .keyboardShortcut("1", modifiers: [.command, .shift])
+  }
+}
+
+struct SleepItems: View {
+  let session: Session
+
+  var body: some View {
+    if let remaining = session.sleepRemaining {
+      Button(String(localized: .macCancelTimer(remaining))) { session.setSleep(nil) }
+      Divider()
+    }
+    ForEach([15, 30, 45, 60, 90], id: \.self) { minutes in
+      Button(Duration.seconds(minutes * 60).formatted(.units(allowed: [.minutes], width: .wide))) {
+        session.setSleep(.after(Double(minutes * 60)))
+      }
+    }
+    if !session.player.isLive, session.player.duration != nil {
+      Divider()
+      if let chapter = session.player.info.chapter(at: session.player.currentTime) {
+        Button(String(localized: .macEndOfChapter)) { session.setSleep(.chapter(chapter.end)) }
+      }
+      Button(String(localized: .macEndOfItem)) { session.setSleep(.item) }
+    }
   }
 }

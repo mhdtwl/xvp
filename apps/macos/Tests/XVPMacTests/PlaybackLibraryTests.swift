@@ -5,6 +5,27 @@ import XVP
 @testable import MacUI
 
 struct PlaybackLibraryTests {
+  @Test func equalizerPresetsSurviveReopeningSettings() throws {
+    let name = UUID().uuidString
+    let store = try #require(UserDefaults(suiteName: name))
+    defer { store.removePersistentDomain(forName: name) }
+    let settings = Preferences(store: store)
+    let bands: [Int8] = [-12, 0, 3, 5, 6, 3, 4, 2, 1, 12]
+    for i in 0..<50 {
+      settings.saveEqualizer("Pair \(i)", gains: bands)
+    }
+    settings.saveEqualizer("  ", gains: bands)
+    settings.saveEqualizer("pair 1", gains: [Int8](repeating: 0, count: 10))
+    settings.saveEqualizer("Bad", gains: [14])
+    settings.saveEqualizer("Kitchen", gains: bands, replacing: "Pair 0")
+    let next = Preferences(store: store)
+    #expect(next.equalizers.count == 50)
+    #expect(next.equalizers["Kitchen"] == bands)
+    #expect(next.equalizers["Pair 1"] == bands)
+    next.equalizers["Kitchen"] = nil
+    #expect(Preferences(store: store).equalizers.count == 49)
+  }
+
   @Test func subtitleTimingBelongsToTheFilmAndTrack() throws {
     let path = URL.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: path) }

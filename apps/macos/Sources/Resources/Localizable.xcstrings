@@ -8220,6 +8220,150 @@
           }
         }
       }
+    },
+    "mac.sleepTimer": {
+      "comment": "Mac interface, PlayerCommands.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep Timer"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤقت النوم"
+          }
+        }
+      }
+    },
+    "mac.cancelTimer": {
+      "comment": "Mac interface, PlayerCommands.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Timer (%@ left)"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء المؤقت (متبقٍ %@)"
+          }
+        }
+      }
+    },
+    "mac.endOfChapter": {
+      "comment": "Mac interface, PlayerCommands.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End of This Chapter"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نهاية هذا الفصل"
+          }
+        }
+      }
+    },
+    "mac.endOfItem": {
+      "comment": "Mac interface, PlayerCommands.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End of This Item"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نهاية هذا العنصر"
+          }
+        }
+      }
+    },
+    "mac.savePreset": {
+      "comment": "Mac interface, AudioPanel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Preset…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ إعداد مسبق…"
+          }
+        }
+      }
+    },
+    "mac.renamePreset": {
+      "comment": "Mac interface, AudioPanel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename Preset…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تسمية الإعداد…"
+          }
+        }
+      }
+    },
+    "mac.deletePreset": {
+      "comment": "Mac interface, AudioPanel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Preset"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف الإعداد المسبق"
+          }
+        }
+      }
+    },
+    "mac.save": {
+      "comment": "Mac interface, AudioPanel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

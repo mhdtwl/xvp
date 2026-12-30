@@ -345,6 +345,16 @@ private struct TimeRow: View {
   var body: some View {
     let player = session.player
     HStack(spacing: 8) {
+      if session.sleep != nil {
+        Menu {
+          SleepItems(session: session)
+        } label: {
+          Image(systemName: "moon.fill").foregroundStyle(.tint)
+        }
+        .menuIndicator(.hidden).menuStyle(.borderlessButton).fixedSize()
+        .accessibilityLabel(String(localized: .macSleepTimer))
+        .help(String(localized: .macSleepTimer))
+      }
       if session.isPrivate {
         Image(systemName: "lock.fill")
           .font(.caption).foregroundStyle(.secondary)

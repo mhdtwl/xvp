@@ -146,6 +146,27 @@ struct PlaybackStressTests {
     }
   }
 
+  @Test func sleepTimerHonorsItsLastSetting() async throws {
+    try await exercise { session, _ in
+      for _ in 0..<100 {
+        session.setSleep(.after(0.1))
+        session.setSleep(nil)
+      }
+      try await Task.sleep(for: .milliseconds(300))
+      #expect(session.isPlaying)
+      session.setSleep(.item)
+      try await Task.sleep(for: .milliseconds(60))
+      #expect(!session.queue.advancesAutomatically)
+      session.setSleep(.after(0.2))
+      try await Task.sleep(for: .milliseconds(500))
+      #expect(!session.isPlaying && session.sleep == nil)
+      session.player.play()
+      session.setSleep(.chapter(session.player.currentTime + 0.3))
+      try await Task.sleep(for: .milliseconds(900))
+      #expect(!session.isPlaying && session.sleep == nil)
+    }
+  }
+
   @Test func keyboardAndScrubbing() async throws {
     try await exercise { session, host in
       @MainActor func key(_ value: String, repeating: Bool = false) throws {

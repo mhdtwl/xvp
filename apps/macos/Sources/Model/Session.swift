@@ -70,6 +70,8 @@ import XVP
   let isPrivate: Bool
   var mayRemember: Bool { !isPrivate && preferences.remembersHistory }
   var skipNextAdvance = false
+  private(set) var sleep: Sleep?
+  @ObservationIgnored private var sleepTask: Task<Void, Never>?
   var skipInitialResume = false
   var panel: Panel?
   var wantsLineSearch = false
@@ -175,6 +177,14 @@ import XVP
     } _: { session, _ in
       session.restoreDelay(secondary: true)
     }
+    follow(self) {
+      if case .chapter(let end) = $0.sleep {
+        return $0.player.clock.time >= end && !$0.scrubbing.isActive
+      }
+      return false
+    } _: { session, reached in
+      if reached { session.pauseForSleep() }
+    }
     watch = Task { [weak self] in
       var seconds = 0
       while !Task.isCancelled {
@@ -188,6 +198,7 @@ import XVP
   }
 
   isolated deinit {
+    sleepTask?.cancel()
     watch?.cancel()
     opening?.cancel()
   }
@@ -326,7 +337,8 @@ import XVP
   /// ask for the others of its folder, unless they are songs or the episodes of a series.
   private var goesOn: Bool {
     // The next film would start while somebody still drags this one to its end.
-    guard !skipNextAdvance, preferences.playsNext, !scrubbing.isActive else { return false }
+    guard sleep?.stopsThisItem != true, !skipNextAdvance, preferences.playsNext, !scrubbing.isActive
+    else { return false }
     if queue.repetition == .all { return true }
     guard let index = queue.currentIndex, !queue.items.isEmpty else { return true }
     let next = queue.items[(index + 1) % queue.items.count]
@@ -414,6 +426,7 @@ import XVP
 
   /// The window closes.
   func close() {
+    setSleep(nil)
     savePlace()
     opening?.cancel()
     watch?.cancel()
@@ -428,6 +441,7 @@ import XVP
     leavePlace()
     scrubbing.cancel()
     scrubbing.previous = nil
+    if sleep?.stopsThisItem == true { setSleep(nil) }
     wantsLineSearch = false
     pendingMarker = nil
     dialogue.record([], track: nil)
@@ -470,7 +484,12 @@ import XVP
       guard let id = queue.currentItem?.id, begun != id else { return }
       begun = id
       Task { await itemBegan(id) }
-    case .ended: leavePlace()
+    case .ended:
+      if sleep?.stopsThisItem == true {
+        skipNextAdvance = true
+        setSleep(nil)
+      }
+      leavePlace()
     // The same item can open again, and then its files have to come again too.
     case .idle, .loading: begun = nil
     default: break
@@ -641,4 +660,54 @@ import XVP
     if let url, url.isFileURL { NSWorkspace.shared.activateFileViewerSelecting([url]) }
   }
 
+}
+
+extension Session {
+  enum Sleep: Equatable {
+    case deadline(Date)
+    case chapter(TimeInterval)
+    case item
+
+    static func after(_ seconds: TimeInterval) -> Sleep {
+      .deadline(Date.now.addingTimeInterval(seconds))
+    }
+
+    var stopsThisItem: Bool {
+      if case .deadline = self { return false }
+      return true
+    }
+  }
+
+  func setSleep(_ choice: Sleep?) {
+    sleepTask?.cancel()
+    sleepTask = nil
+    sleep = choice
+    if choice?.stopsThisItem == true {
+      if queue.repetition == .one { queue.repetition = .off }
+      player.repeatedSection = nil
+    }
+    queue.advancesAutomatically = goesOn
+    guard case .deadline(let date) = choice else { return }
+    sleepTask = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(max(0, date.timeIntervalSinceNow)))
+      if !Task.isCancelled { self?.pauseForSleep() }
+    }
+  }
+
+  private func pauseForSleep() {
+    if scrubbing.isActive { scrubbing.end() }
+    player.pause()
+    setSleep(nil)
+  }
+
+  var sleepRemaining: String? {
+    guard let sleep else { return nil }
+    let left: TimeInterval
+    switch sleep {
+    case .deadline(let date): left = date.timeIntervalSinceNow
+    case .chapter(let end): left = end - player.currentTime
+    case .item: left = (player.duration ?? 0) - player.currentTime
+    }
+    return Timecode.text(max(0, left.rounded(.up)))
+  }
 }
