@@ -7436,13 +7436,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose a letter for each action. Space always plays or pauses."
+            "value": "Click a shortcut, then press a letter with or without Shift, Option or Control. Escape cancels. Menu shortcuts and Space stay available."
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اختر حرفًا لكل إجراء. يظل مفتاح المسافة للتشغيل والإيقاف المؤقت."
+            "value": "انقر على اختصار ثم اضغط على حرف بمفرده أو مع ⇧ أو ⌥ أو ⌃. للإلغاء اضغط على مفتاح الهروب. تظل اختصارات القوائم ومفتاح المسافة متاحة."
           }
         }
       }
@@ -8523,6 +8523,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "إظهار عناصر التحكم بالتشغيل في شريط القائمة"
+          }
+        }
+      }
+    },
+    "mac.actionKey": {
+      "comment": "Mac interface, ShortcutsView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@)"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@)"
+          }
+        }
+      }
+    },
+    "mac.pressKeys": {
+      "comment": "Mac interface, ShortcutsView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Keys…"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط المفاتيح…"
+          }
+        }
+      }
+    },
+    "mac.keyInUse": {
+      "comment": "Mac interface, ShortcutsView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already assigned to %@."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الاختصار مستخدم بالفعل في %@."
+          }
+        }
+      }
+    },
+    "mac.reservedKey": {
+      "comment": "Mac interface, ShortcutsView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a letter without Command. Control–Option is reserved for VoiceOver."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر حرفًا من دون مفتاح الأوامر. الاختصار ⌃⌥ مخصّص لـ VoiceOver."
+          }
+        }
+      }
+    },
+    "mac.loopShortcut": {
+      "comment": "Mac interface, ShortcutsView.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set or Clear Loop"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعيين التكرار أو إلغاؤه"
           }
         }
       }

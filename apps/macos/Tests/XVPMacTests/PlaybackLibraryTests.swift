@@ -5,6 +5,28 @@ import XVP
 @testable import MacUI
 
 struct PlaybackLibraryTests {
+  @Test func recordingShortcutsRespectsReservedKeysAndSurvivesRelaunch() throws {
+    var keys = KeyBindings()
+    for letter in KeyBindings.choices {
+      for modifiers: NSEvent.ModifierFlags in [[], .option, .control, [.shift, .option]] {
+        if let key = KeyBindings.shortcut(letter, modifiers: modifiers),
+          keys.assign(key, to: .nextChapter)
+        {
+          #expect(keys.action(letter, modifiers: modifiers) == .chapter(forward: true))
+          #expect(!keys.available(key, for: .loop))
+        }
+      }
+    }
+    #expect(KeyBindings.shortcut("c", modifiers: .command) == nil)
+    #expect(KeyBindings.shortcut("a", modifiers: [.control, .option]) == nil)
+    #expect(KeyBindings.shortcut(" ", modifiers: []) == nil)
+    keys.assign("⌥s", to: .slower)
+    let restored = try JSONDecoder().decode(KeyBindings.self, from: JSONEncoder().encode(keys))
+    #expect(restored.action("[", modifiers: []) == nil)
+    #expect(restored.action("s", modifiers: .option) == .slower)
+    #expect(restored.action(" ", modifiers: []) == .togglePlayback)
+  }
+
   @Test func equalizerPresetsSurviveReopeningSettings() throws {
     let name = UUID().uuidString
     let store = try #require(UserDefaults(suiteName: name))

@@ -16,6 +16,8 @@ nonisolated enum KeyAction: Equatable {
   case faster, slower, normalSpeed
   case toggleSubtitles, toggleFullScreen, leave
   case nextItem, previousItem
+  case chapter(forward: Bool)
+  case markLoop
 
   /// The keys of QuickTime Player, and those that people know from the web.
   init?(key: String, modifiers: NSEvent.ModifierFlags) {

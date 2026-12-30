@@ -9,6 +9,12 @@ nonisolated struct KeyBindings: Codable, Equatable {
     case mute = "m"
     case captions = "c"
     case fullScreen = "f"
+    case faster = "]"
+    case slower = "["
+    case normal = "="
+    case nextChapter = "⇧⌘→"
+    case previousChapter = "⇧⌘←"
+    case loop = "⇧⌘l"
 
     var action: KeyAction {
       switch self {
@@ -18,6 +24,12 @@ nonisolated struct KeyBindings: Codable, Equatable {
       case .mute: .toggleMute
       case .captions: .toggleSubtitles
       case .fullScreen: .toggleFullScreen
+      case .faster: .faster
+      case .slower: .slower
+      case .normal: .normalSpeed
+      case .nextChapter: .chapter(forward: true)
+      case .previousChapter: .chapter(forward: false)
+      case .loop: .markLoop
       }
     }
   }
@@ -28,12 +40,29 @@ nonisolated struct KeyBindings: Codable, Equatable {
   subscript(_ command: Command) -> String { changes[command.rawValue] ?? command.rawValue }
 
   func help(_ action: String, _ command: Command) -> String {
-    "\(action) (\(self[command].uppercased()))"
+    String(localized: .macActionKey(action, self[command].uppercased()))
   }
 
-  func available(_ letter: String, for command: Command) -> Bool {
-    Self.choices.contains(letter)
-      && !Command.allCases.contains { $0 != command && self[$0] == letter }
+  static func shortcut(_ key: String, modifiers: NSEvent.ModifierFlags) -> String? {
+    guard choices.contains(key.lowercased()), !modifiers.contains(.command),
+      !modifiers.contains([.control, .option])
+    else { return nil }
+    var prefix = ""
+    if modifiers.contains(.control) { prefix += "⌃" }
+    if modifiers.contains(.option) { prefix += "⌥" }
+    if modifiers.contains(.shift) { prefix += "⇧" }
+    return prefix + key.lowercased()
+  }
+
+  func conflict(_ key: String, for command: Command) -> Command? {
+    Command.allCases.first { $0 != command && self[$0] == key }
+  }
+
+  func available(_ key: String, for command: Command) -> Bool {
+    guard let last = key.last, Self.choices.contains(String(last)),
+      ["", "⌃", "⌥", "⇧", "⌃⇧", "⌥⇧"].contains(String(key.dropLast()))
+    else { return false }
+    return conflict(key, for: command) == nil
   }
 
   @discardableResult
@@ -44,11 +73,10 @@ nonisolated struct KeyBindings: Codable, Equatable {
   }
 
   func action(_ key: String, modifiers: NSEvent.ModifierFlags) -> KeyAction? {
-    if modifiers.intersection([.command, .control, .option]).isEmpty,
-      Self.choices.contains(key.lowercased())
-    {
-      return Command.allCases.first { self[$0] == key.lowercased() }?.action
+    if let key = Self.shortcut(key, modifiers: modifiers) {
+      return Command.allCases.first { self[$0] == key }?.action
     }
+    if let command = Command(rawValue: key), self[command] != key { return nil }
     return KeyAction(key: key, modifiers: modifiers)
   }
 }
