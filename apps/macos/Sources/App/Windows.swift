@@ -52,7 +52,7 @@ import XVP
   @ObservationIgnored private var closing: [Other: any NSObjectProtocol] = [:]
 
   /// Windows without a film. There is one of each.
-  enum Other: Hashable { case welcome, address, inspector, shortcuts }
+  enum Other: Hashable { case welcome, address, inspector, shortcuts, about }
 
   /// Films without a window whose small window still closes.
   @ObservationIgnored private var leaving: [Session] = []
@@ -376,6 +376,16 @@ import XVP
       panel.becomesKeyOnlyIfNeeded = true
       panel.title = String(localized: .macInspector)
       window = panel
+    case .about:
+      let host = NSHostingController(rootView: AboutView())
+      host.safeAreaRegions = []
+      window = NSWindow(contentViewController: host)
+      window.title = String(localized: .macAboutXvp)
+      window.styleMask = [.titled, .closable, .fullSizeContentView]
+      window.titleVisibility = .hidden
+      window.titlebarAppearsTransparent = true
+      window.isMovableByWindowBackground = true
+      window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
     case .shortcuts:
       window = NSWindow(contentViewController: NSHostingController(rootView: ShortcutsView()))
       window.title = String(localized: .macKeyboardShortcuts)

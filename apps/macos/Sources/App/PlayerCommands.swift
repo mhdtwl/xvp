@@ -4,6 +4,9 @@ import XVP
 /// The menu bar. Its menus act on the film in front, and what makes no sense now is gray.
 struct PlayerCommands: Commands {
   var body: some Commands {
+    CommandGroup(replacing: .appInfo) {
+      Button(String(localized: .macAboutXvp)) { Windows.shared.show(.about) }
+    }
     CommandGroup(replacing: .newItem) { OpenItems() }
     CommandGroup(after: .saveItem) { FileItems(session: Windows.shared.front) }
     CommandGroup(after: .pasteboard) {
