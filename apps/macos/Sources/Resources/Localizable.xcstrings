@@ -4405,6 +4405,42 @@
         }
       }
     },
+    "mac.privatePlayback": {
+      "comment": "Short label beside the timeline while a private window is active.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خاص"
+          }
+        }
+      }
+    },
+    "mac.privateWindowHelp": {
+      "comment": "Help for the privacy indicator in a private window.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a private window, XVP doesn’t save history, playback positions, or bookmarks."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يحفظ XVP سجل التشغيل أو مواضع التشغيل أو الإشارات المرجعية في النافذة الخاصة."
+          }
+        }
+      }
+    },
     "mac.privateWindow": {
       "comment": "Mac interface, PlayerWindowController.",
       "extractionState": "manual",
@@ -7375,6 +7411,24 @@
         }
       }
     },
+    "mac.playlistHelp": {
+      "comment": "Mac playlist export. The player can reopen only files within the saved playlist’s folder.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XVP opens only files in the playlist’s folder and its subfolders."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يفتح XVP الملفات الموجودة في مجلد قائمة التشغيل ومجلداته الفرعية فقط."
+          }
+        }
+      }
+    },
     "mac.sessionHelp": {
       "comment": "Mac player. Saves the local playlist, current item and playback position. Open the saved file to resume.",
       "extractionState": "manual",
@@ -8779,24 +8833,6 @@
         }
       }
     },
-    "mac.aboutSummary": {
-      "comment": "Mac interface, About XVP.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An open-source video player for everyone."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مشغّل فيديو مفتوح المصدر للجميع."
-          }
-        }
-      }
-    },
     "mac.copyVersion": {
       "comment": "Mac interface, About XVP.",
       "extractionState": "manual",
@@ -8905,20 +8941,128 @@
         }
       }
     },
-    "mac.contributorCredit": {
+    "mac.socialX": {
       "comment": "Mac interface, About XVP.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "© 2026 XVP contributors"
+            "value": "X"
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "© 2026 المساهمون في XVP"
+            "value": "إكس"
+          }
+        }
+      }
+    },
+    "mac.linkedIn": {
+      "comment": "Mac interface, About XVP.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LinkedIn"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لينكدإن"
+          }
+        }
+      }
+    },
+    "mac.instagram": {
+      "comment": "Mac interface, About XVP.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إنستغرام"
+          }
+        }
+      }
+    },
+    "mac.license": {
+      "comment": "Mac interface, About XVP.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "License"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الترخيص"
+          }
+        }
+      }
+    },
+    "mac.acknowledgments": {
+      "comment": "Mac interface, About XVP.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acknowledgments"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شكر وتقدير"
+          }
+        }
+      }
+    },
+    "mac.findALibrary": {
+      "comment": "Mac interface, About XVP.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a library"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البحث عن مكتبة"
+          }
+        }
+      }
+    },
+    "mac.noticesUnavailable": {
+      "comment": "Mac interface, About XVP.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "XVP couldn’t load the bundled notices."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر على XVP تحميل الإشعارات المرفقة."
           }
         }
       }

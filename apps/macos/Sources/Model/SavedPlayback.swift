@@ -103,7 +103,7 @@ extension Session {
     panel.allowedContentTypes = [UTType(filenameExtension: suffix) ?? .data]
     panel.nameFieldStringValue =
       files[index].deletingPathExtension().lastPathComponent + "." + suffix
-    if !playlist { panel.message = String(localized: .macSessionHelp) }
+    panel.message = String(localized: playlist ? .macPlaylistHelp : .macSessionHelp)
     guard await panel.begin() == .OK, let file = panel.url else { return }
     do { try await saved.write(to: file, playlist: playlist) } catch {
       problem = Problem(

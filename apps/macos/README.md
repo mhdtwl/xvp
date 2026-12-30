@@ -27,10 +27,10 @@ Drag the controls to move them. Control-click them or open **Settings › Contro
 - Drop subtitles on a film or drop the film and subtitles together. The Subtitles panel also accepts direct HTTPS links to subtitle files up to 2 MiB, or 32 MiB for Blu-ray subtitles (`.sup`).
 - Press <kbd>⌘F</kbd> to search the current text track. Jump to a line, repeat it or synchronize it with the picture. Search covers the whole external file and lines already received from an embedded text track. Choose a subtitle track, then open **Subtitles › Second language** to add another embedded track, subtitle file or stream language. The engine can also show two bitmap tracks together. Adjust its delay separately in Subtitle Settings. With history on, the player remembers timing for each track of a local film. Preview the look of captions in **Settings › Subtitles**.
 - Press <kbd>⌘B</kbd> to name a bookmark. Find it again under Playback or in the Chapters panel.
-- Save a local playlist as a session to reopen the same item at the same time. Export an M3U playlist to share the order alone. Both formats contain file paths.
+- Save a local playlist as a session to reopen the same item at the same time. Export an M3U playlist to share the order alone. Save it in a folder that contains all the files, including those in subfolders. XVP skips files outside that folder when reopening the playlist. Both formats contain file paths.
 - Choose **Playback › Sleep Timer** to pause after a set time, at the end of the current chapter or when the item ends. Open the moon menu on the controls to check the time left or cancel.
 - Choose **View › Playback Statistics** for a small readout. Open the Inspector with <kbd>⌘I</kbd> to see the last minute of network and buffer readings for a stream.
-- Picture in Picture uses the system window. Text drawn by the app stays in the main window.
+- Picture in Picture can show both subtitle languages. The first appears at the bottom and the second at the top. Each keeps its own timing.
 
 ## Music
 
