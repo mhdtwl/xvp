@@ -869,6 +869,30 @@ test('it plays on while it moves, and stops when it leaves', async ({ page }) =>
   await expect.poll(() => state(page)).toBe('playing')
 })
 
+test('a page starts fullscreen on the element, and the player leaves it', async ({ page }) => {
+  await place(
+    page,
+    `<xvp-player src="${host.url}/a.mp4" style="--xvp-radius: 20px"></xvp-player>
+    <button id="large" onclick="document.querySelector('xvp-player').requestFullscreen()"></button>`,
+  )
+  await page.locator('#start').click()
+  const full = () => page.evaluate(() => document.fullscreenElement?.localName)
+  const enter = page.getByRole('button', { name: 'Enter fullscreen' })
+  const leave = page.getByRole('button', { name: 'Exit fullscreen' })
+  for (const go of [() => leave.click(), () => page.keyboard.press('f')]) {
+    await page.locator('#large').click()
+    await expect.poll(full).toBe('xvp-player')
+    await page.locator('#stage').hover({ position: { x: 40, y: 90 } })
+    await expect(leave).toBeVisible()
+    expect(await ask(page, (player) => getComputedStyle(player).borderRadius)).toBe('0px')
+    await page.locator('#stage').focus()
+    await go()
+    await expect.poll(full).toBe(undefined)
+    await page.locator('#stage').hover({ position: { x: 40, y: 90 } })
+    await expect(enter).toBeVisible()
+  }
+})
+
 test('a video that starts by itself is silent until someone wants the sound', async ({ page }) => {
   await place(page, `<xvp-player autoplay loop src="${host.url}/clip.mp4"></xvp-player>`)
   await page.waitForTimeout(800)

@@ -17,6 +17,9 @@
   --quiet: #b9b8c4;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
+:host(:fullscreen) {
+  border-radius: 0;
+}
 :host([hidden]),
 [hidden] {
   display: none !important;

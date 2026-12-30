@@ -142,7 +142,7 @@ export class Interface {
       changed: refresh,
     })
     this.menu = new Menu(view, words, () => this.settings.root(), refresh)
-    this.full = new Fullscreen(view.stage, {
+    this.full = new Fullscreen(element, view.stage, {
       wide: () => {
         const { width = 0, height = 0 } = media.now ?? {}
         // Most pictures are, so do not wait for the first.
