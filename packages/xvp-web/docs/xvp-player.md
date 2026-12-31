@@ -136,6 +136,7 @@ document.querySelector('#trailer').onclick = () => {
 | `load()`                                    | Go back to the title of the markup                                   |
 | `play()`, `pause()`                         | Can follow `open()` at once. `play()` returns a promise, see below   |
 | `state`, `paused`, `duration`               | What it does now                                                     |
+| `seeking`, `buffered`, `seekable`           | As on a video element. The ranges are empty until the title is open  |
 | `currentTime`, `volume`, `muted`            | Read or change them, also before the title is open                   |
 | `addSubtitles({ source, label, language })` | Add subtitles to the open title, and show them                       |
 | `showMessage(text)`                         | Show a short message on the picture. Screen readers read it, too     |

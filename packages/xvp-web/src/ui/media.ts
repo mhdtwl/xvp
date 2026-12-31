@@ -99,6 +99,8 @@ export class Media {
   /** Whether the viewer has started one of them. */
   started = false
   failure?: Error
+  /** Whether a seek is on its way. The player says nothing when another title ends it. */
+  seeking = false
   /** The size that the viewer chose. Without one, the size of the player decides. */
   height?: number
   /** What the player got to open, after the page prepared it. */
@@ -332,7 +334,7 @@ export class Media {
     this.giveUp(new DOMException('The player is gone.', 'AbortError'))
     this.asked++
     this.player = this.now = undefined
-    this.handed = this.started = this.wish = false
+    this.handed = this.started = this.wish = this.seeking = false
     this.stage = this.items.length ? 'cold' : 'empty'
   }
 
@@ -349,7 +351,7 @@ export class Media {
     this.asked++
     this.attempt = this.length = 0
     this.edge = new Edge()
-    this.strayed = false
+    this.strayed = this.seeking = false
     this.place = this.items[index]?.options?.startTime ?? 0
     this.keeper.began()
   }
@@ -377,7 +379,7 @@ export class Media {
     this.stage = 'opening'
     this.failure = undefined
     this.wish = play
-    this.handed = false
+    this.handed = this.seeking = false
     this.changed()
     try {
       // The engine, what the page prepares and the file load side by side.
@@ -439,6 +441,7 @@ export class Media {
     const { index, step } = this
     // The rejected open() and the snapshot both report it.
     this.asked++
+    this.seeking = false
     if (this.fallBack()) return void this.begin(this.wish)
     const failure = reason instanceof Error ? reason : new Error(String(reason))
     if (this.items.length > 1 && this.items[index + step] && this.player) {
