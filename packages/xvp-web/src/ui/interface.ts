@@ -220,6 +220,10 @@ export class Interface {
     const { signal } = this.life
     this.applyLevel()
     this.subtitles.style()
+    // The page can change the speed again as soon as it hears of it, so this comes first.
+    player.on('ratechange', ({ playbackRate }) => {
+      if (!this.hurried) this.settings.speed = playbackRate
+    })
     // The element knows it before the page hears of it.
     player.on('seeking', () => (media.seeking = true))
     player.on('seeked', () => (media.seeking = false))
@@ -229,9 +233,6 @@ export class Interface {
     player.on('volumechange', ({ volume, muted }) => {
       level.follow(volume, muted)
       this.refresh()
-    })
-    player.on('ratechange', ({ playbackRate }) => {
-      if (!this.hurried) this.settings.speed = playbackRate
     })
     player.subscribe((now) => media.observe(now), { signal, interval: 250 })
   }

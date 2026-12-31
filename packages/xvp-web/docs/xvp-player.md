@@ -135,9 +135,10 @@ document.querySelector('#trailer').onclick = () => {
 | `open(source, options?)`                    | Open an address, a file, an item or a list of items. It stays paused |
 | `load()`                                    | Go back to the title of the markup                                   |
 | `play()`, `pause()`                         | Can follow `open()` at once. `play()` returns a promise, see below   |
-| `state`, `paused`, `duration`               | What it does now                                                     |
-| `seeking`, `buffered`, `seekable`           | As on a video element. The ranges are empty until the title is open  |
+| `state`, `paused`, `ended`, `duration`      | What it does now                                                     |
+| `seeking`, `buffered`, `seekable`           | As on a video element, see below                                     |
 | `currentTime`, `volume`, `muted`            | Read or change them, also before the title is open                   |
+| `playbackRate`                              | The speed, from 0.25 to 3. The settings show it, too                 |
 | `addSubtitles({ source, label, language })` | Add subtitles to the open title, and show them                       |
 | `showMessage(text)`                         | Show a short message on the picture. Screen readers read it, too     |
 | `focus()`                                   | Give the keys to the player                                          |
@@ -145,6 +146,8 @@ document.querySelector('#trailer').onclick = () => {
 | `player`                                    | The same player, once it is there, for everything without a control  |
 
 `player` is the whole [SDK](../README.md). Open titles through the element, so that its controls know them.
+
+`buffered` and `seekable` are empty until the title is open. For a file, `buffered` is only what XVP has decoded ahead, and not all that has loaded. `seekable` is also empty for a live stream that keeps little of its past.
 
 The promise of `play()` resolves once the title plays. It rejects as on a video element: with an `AbortError` after `pause()` or another title, and with a `NotAllowedError` for a song that the browser does not let start without a press. A video starts without its sound then. A title that does not play rejects it with its error. You can leave the promise alone.
 
