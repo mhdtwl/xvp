@@ -1078,6 +1078,15 @@ test('the speed is that of a video element, and the menu and the keys agree', as
   // Text counts as its number, as on a video element.
   await set('2')
   expect((await speed()).slice(0, 2)).toEqual([2, 2])
+  // The last speed counts, also if the page sets it while it hears of another.
+  await ask(page, (player) => {
+    player.addEventListener('ratechange', () => (player.playbackRate = 1.75), { once: true })
+    player.playbackRate = 1.25
+  })
+  expect((await speed()).slice(0, 2)).toEqual([1.75, 1.75])
+  await settings(page)
+  await expect(page.getByRole('menuitem', { name: /^Playback speed/ })).toContainText('1.75×')
+  await page.keyboard.press('Escape')
   await set(1.5)
   // It stays for the next title, and for an element that leaves the page and returns.
   await ask(
