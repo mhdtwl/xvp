@@ -352,7 +352,7 @@ public final class Player {
     _ data: Data, label: String, language: String = ""
   ) async throws(PlaybackError) -> MediaTrack {
     let session = isReady
-    let document = try await SubtitleDocument.read(data)
+    let document = try await SubtitleDocument.read(data, duration: duration)
     // Another source may have opened in the meantime.
     guard session === isReady else { throw .cancelled }
     var track = MediaTrack(id: .external(externalSubtitles.count))
@@ -1657,10 +1657,10 @@ public final class Player {
       source.document == nil, let file = source.file, let opening
     else { return }
     let track = source.track
-    let task = Task { [weak self] in
+    let task = Task { [weak self, duration] in
       let found: Result<SubtitleDocument, PlaybackError>
       do throws(PlaybackError) {
-        found = .success(try await file.read(for: opening.source))
+        found = .success(try await file.read(for: opening.source, duration: duration))
       } catch {
         found = .failure(error)
       }
@@ -1777,6 +1777,7 @@ public final class Player {
         first: lines.pictures, second: second, delay: secondarySubtitleDelay - subtitleDelay)
     }
     lines.primary = small ? external?.timeline : nil
+    lines.embeddedPrimary = small && external == nil
     lines.delay = subtitleDelay
     lines.secondary = small ? secondary?.timeline : nil
     lines.embeddedSecondary = small && secondaryChoice?.isExternal == false

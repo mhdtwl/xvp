@@ -397,6 +397,14 @@ fn missing(feature: &'static str) -> Error {
     Error::Unsupported(Missing::Feature(feature))
 }
 
+/// Why a playlist is refused. Nothing is wrong with one that is protected.
+fn unlisted(reason: &'static str) -> Error {
+    match reason {
+        hls::PROTECTED => missing("encrypted HLS"),
+        _ => Error::Media(reason),
+    }
+}
+
 impl Engine {
     /// The next thing to do, in order.
     pub fn poll(&mut self) -> Option<Command> {
@@ -971,7 +979,7 @@ impl Engine {
             let (read, variables) = read.map_err(Error::Media)?;
             let variables = Arc::new(variables);
             let licences = self.preferences.licences;
-            match hls::parse_with_keys(&read, licences).map_err(Error::Media)? {
+            match hls::parse_with_keys(&read, licences).map_err(unlisted)? {
                 hls::Manifest::Master(variants, extras) => {
                     self.preferred = extras.start;
                     if let Some(hls::Steering { server, pathway }) = extras.steering
@@ -1007,6 +1015,8 @@ impl Engine {
             let manifest = dash::parse_at(&text, self.preferences.licences, elapsed);
             let manifest = Box::new(manifest.map_err(|reason| match reason {
                 dash::PROTECTED => missing("encrypted DASH"),
+                dash::REMOTE => missing("DASH with periods on another server"),
+                dash::UNKNOWN => missing("DASH with an unknown essential property"),
                 _ => Error::Media(reason),
             })?);
             let periods = manifest.periods.iter();

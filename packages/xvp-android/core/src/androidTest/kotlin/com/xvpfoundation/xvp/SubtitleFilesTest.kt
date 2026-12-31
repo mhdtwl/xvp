@@ -50,11 +50,14 @@ class SubtitleFilesTest {
         when (path) {
             "/good.srt" -> answer(words.encodeToByteArray())
             "/sign.ttml" -> answer(sign.encodeToByteArray())
+            "/Readings.ttml", "/Timed.ttml", "/Comments.vtt" ->
+                answer(instrumentation.context.assets.open(path.drop(1)).use { it.readBytes() })
             "/captions.mp4" -> answer(withCaptions())
             "/long.mp4" -> answer(slowCaptions(16))
             "/silent.mp4" -> answer(slowCaptions(32))
             "/moving.ass" -> answer(moving.encodeToByteArray())
-            "/fonts.mkv" -> answer(withFont(File("/system/fonts/Roboto-Regular.ttf").readBytes()))
+            // Some Android versions ship a variable Roboto larger than the 2 MiB attachment limit.
+            "/fonts.mkv" -> answer(withFont(File("/system/fonts/NotoSerif-Regular.ttf").readBytes()))
             "/damaged.mkv" -> answer(withFont(ByteArray(4096)))
             "/disc.sup" -> answer(disc)
             "/slow.srt" -> {
@@ -85,6 +88,39 @@ class SubtitleFilesTest {
     private fun count(name: String): Int = requests[name]?.get() ?: 0
 
     private fun file(name: String) = SubtitleFile(server.at(name), label = name)
+
+    @Test
+    fun rubyKeepsTheAuthorsBrackets(): Unit = runBlocking {
+        val _ = stage.show(player)
+        player.open(Media("file:///android_asset/Clip.mp4", start = 1.seconds))
+        withTimeout(10.seconds) {
+            player.state.first { it.isReady }
+            player.addSubtitles(file("Readings.ttml"))
+            val cue = player.cues.first { it.isNotEmpty() }.single()
+            assertEquals("🌅日【ひ】月(つき)", cue.text)
+        }
+    }
+
+    @Test
+    fun timedSubtitlesAcrossSeeks(): Unit = runBlocking {
+        val _ = stage.show(player)
+        player.open(Media("file:///android_asset/Clip.mp4", start = 0.5.seconds))
+        withTimeout(10.seconds) {
+            player.state.first { it.isReady }
+            player.addSubtitles(file("Timed.ttml"))
+            player.cues.first { it.singleOrNull()?.text == "Seen" }
+            player.seekTo(1.5.seconds)
+            player.cues.first { it.isEmpty() }
+            player.seekTo(2.5.seconds)
+            player.cues.first { it.singleOrNull()?.text == "Seen" }
+            player.addSubtitles(file("Comments.vtt"))
+            player.seekTo(1.5.seconds)
+            player.cues.first { it.singleOrNull()?.text == "Two" }
+            player.seekTo(0.5.seconds)
+            player.cues.first { it.singleOrNull()?.text == "One" }
+        }
+        assertNull(player.state.value.error)
+    }
 
     // A red pixel with a position, as the film sends it.
     private val sign =
@@ -397,13 +433,13 @@ Dialogue: 0,0:00:00.00,0:00:03.00,Main,,0,0,0,,{\move(20,50,180,50)\kf300}Hi
     /** Give ass.mkv a font of the test device. Replace its seek head and padding with an attachment. */
     private fun withFont(font: ByteArray): ByteArray {
         val film = instrumentation.context.assets.open("ass.mkv").use { it.readBytes() }
-        val name = "Helvetica".encodeToByteArray()
+        val name = "Style: Default,Helvetica".encodeToByteArray()
         val at = film.indices.first { film[it] == name[0] && film.copyOfRange(it, it + name.size).contentEquals(name) }
-        "Roboto   ".encodeToByteArray().copyInto(film, at)
+        "Style:Default,Noto Serif".encodeToByteArray().copyInto(film, at)
         fun element(id: String, data: ByteArray) =
             id.hexToByteArray() + ByteBuffer.allocate(4).putInt(0x10000000 or data.size).array() + data
         val file =
-            element("466e", "Roboto.ttf".encodeToByteArray()) +
+            element("466e", "NotoSerif.ttf".encodeToByteArray()) +
                 element("4660", "font/ttf".encodeToByteArray()) +
                 element("46ae", byteArrayOf(1)) +
                 element("465c", font)

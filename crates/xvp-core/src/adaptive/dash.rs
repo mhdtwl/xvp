@@ -667,6 +667,49 @@ fn property<'a>(set: Node<'a, '_>, scheme: &str) -> Option<&'a str> {
         .map(|n| n.attribute("value").unwrap_or_default())
 }
 
+/// Whether XVP knows the scheme of every essential property of an element (DASH-IF IOP 3.3.4).
+/// `purpose` is the one that is known only for this kind of track.
+fn is_understood(node: Node, purpose: Option<&str>) -> bool {
+    const COLOURS: [&str; 3] = [
+        "cicp:ColourPrimaries",
+        "cicp:TransferCharacteristics",
+        "cicp:MatrixCoefficients",
+    ];
+    node.children()
+        .filter(|n| n.has_tag_name("EssentialProperty"))
+        .all(|n| {
+            let scheme = n.attribute("schemeIdUri").unwrap_or_default();
+            let mut known = COLOURS.into_iter().chain(purpose);
+            known.any(|known| scheme.ends_with(known))
+        })
+}
+
+/// What a representation holds, as a content type or a MIME type.
+fn kind<'a>(rep: Node<'a, '_>, set: Node<'a, '_>) -> &'a str {
+    ["contentType", "mimeType"]
+        .iter()
+        .find_map(|key| rep.attribute(*key).or_else(|| set.attribute(*key)))
+        .unwrap_or("")
+}
+
+fn is_video(kind: &str) -> bool {
+    kind == "video" || kind.starts_with("video/")
+}
+
+fn has_codec(rep: Node) -> bool {
+    rep.ancestors().any(|n| n.attribute("codecs").is_some())
+}
+
+/// Whether a set has the role `main`, or no role, which means the same (DASH-IF IOP 3.9.4.2).
+fn is_film(set: Node) -> bool {
+    let mut roles = set
+        .children()
+        .filter(|n| n.has_tag_name("Role"))
+        .filter(|n| n.attribute("schemeIdUri") == Some("urn:mpeg:dash:role:2011"))
+        .peekable();
+    roles.peek().is_none() || roles.any(|n| n.attribute("value") == Some("main"))
+}
+
 /// The DASH-IF property for several pictures in one image, as columns x rows.
 fn tiles(rep: Node, set: Node) -> Option<Tiles> {
     let value = [rep, set]
@@ -1074,6 +1117,10 @@ const NEEDS_INDEX: &str =
 
 /// Why a manifest is refused without a key system.
 pub(crate) const PROTECTED: &str = "Protected DASH requires a configured key system.";
+/// Why a manifest is refused that leaves the tracks of a period to another file.
+pub(crate) const REMOTE: &str = "DASH with periods on another server is not supported.";
+/// Why a manifest is refused whose only picture or sound asks for something unknown.
+pub(crate) const UNKNOWN: &str = "DASH with an unknown essential property is not supported.";
 
 fn document(input: &str) -> Result<Document<'_>> {
     let options = ParsingOptions {
@@ -1284,13 +1331,22 @@ pub fn parse_at(
         let mut has_text = false;
         // Why a picture or a sound is left out.
         let mut unread = [Vec::new(), Vec::new()];
-        for set in period
+        let mut ignored = [false; 2];
+        let sets = period
             .children()
-            .filter(|n| n.has_tag_name("AdaptationSet"))
-        {
+            .filter(|n| n.has_tag_name("AdaptationSet"));
+        // A film that cannot play counts too, so that its error is reported.
+        let has_film = sets.clone().any(|set| {
+            let mut reps = set.children().filter(|n| n.has_tag_name("Representation"));
+            is_film(set)
+                && property(set, "trickmode").is_none()
+                && reps.any(|rep| is_video(kind(rep, set)) && has_codec(rep))
+        });
+        for set in sets {
             // Key frames for scrubbing. They cannot play as a film.
             if property(set, "trickmode").is_some() {
-                if trick.len() < MAX_VARIANTS
+                if is_understood(set, Some("trickmode"))
+                    && trick.len() < MAX_VARIANTS
                     && let Some(ids) = property(set, "http://dashif.org/guidelines/trickmode")
                 {
                     trick.push((set, ids));
@@ -1321,23 +1377,35 @@ pub fn parse_at(
                     && node.attribute("schemeIdUri") == Some("urn:mpeg:dash:role:2011")
                     && node.attribute("value") == Some("main")
             });
+            let aside = has_film && !is_film(set);
             let services = Arc::new(text::closed_captions(set));
+            let plays = is_understood(set, None);
+            // Without its grid, a preview would show all of its pictures at once.
+            let previews = |node| {
+                is_understood(node, None)
+                    || is_understood(node, Some("thumbnail_tile")) && tiles(node, node).is_some()
+            };
+            let set_previews = previews(set);
             for rep in set.children().filter(|n| n.has_tag_name("Representation")) {
-                let kind = ["contentType", "mimeType"]
-                    .iter()
-                    .find_map(|key| rep.attribute(*key).or_else(|| set.attribute(*key)))
-                    .unwrap_or("");
+                let kind = kind(rep, set);
+                if aside && is_video(kind) {
+                    continue;
+                }
                 let mut has = |name| rep.ancestors().any(|n| shared.child(n, name).is_some());
                 let locked = !has_keys && has("ContentProtection");
-                let (target, unread) = match kind {
-                    _ if kind == "video" || kind.starts_with("video/") => {
-                        (&mut current.video, &mut unread[0])
-                    }
+                let is_image = kind == "image" || kind.starts_with("image/");
+                let understood = if is_image {
+                    set_previews && previews(rep)
+                } else {
+                    plays && is_understood(rep, None)
+                };
+                let (target, unread, ignored) = match kind {
+                    _ if is_video(kind) => (&mut current.video, &mut unread[0], &mut ignored[0]),
                     _ if kind == "audio" || kind.starts_with("audio/") => {
-                        (&mut current.audio, &mut unread[1])
+                        (&mut current.audio, &mut unread[1], &mut ignored[1])
                     }
-                    _ if locked => continue,
-                    _ if kind == "image" || kind.starts_with("image/") => {
+                    _ if locked || !understood => continue,
+                    _ if is_image => {
                         // Previews are optional. Ignore a damaged description.
                         let (shared, grows) = (&mut shared, &mut grows);
                         let image = rendition(rep, window, &mut budget, Some(kind), shared, grows);
@@ -1354,13 +1422,17 @@ pub fn parse_at(
                         continue;
                     }
                 };
+                if !understood {
+                    *ignored = true;
+                    continue;
+                }
                 // A longer ladder plays from the representations listed first.
                 if target.len() + unread.len() >= MAX_VARIANTS {
                     continue;
                 }
                 let level = if locked {
                     Err(PROTECTED)
-                } else if rep.ancestors().any(|n| n.attribute("codecs").is_some()) {
+                } else if has_codec(rep) {
                     rendition(rep, window, &mut budget, None, &mut shared, &mut grows)
                 } else {
                     // Without a codec it cannot be checked against the device. Play the others.
@@ -1397,12 +1469,17 @@ pub fn parse_at(
             }
         }
         // Nobody wants a film without its sound, or without its picture.
-        for (played, unread) in [&current.video, &current.audio].into_iter().zip(unread) {
-            if let Some(&reason) = unread.first().filter(|_| played.is_empty()) {
+        let played = [&current.video, &current.audio];
+        for ((played, unread), ignored) in played.into_iter().zip(unread).zip(ignored) {
+            let reason = unread.first().copied().or(ignored.then_some(UNKNOWN));
+            if let Some(reason) = reason.filter(|_| played.is_empty()) {
                 return Err(reason);
             }
         }
         if current.video.is_empty() && current.audio.is_empty() {
+            if period.has_attribute(("http://www.w3.org/1999/xlink", "href")) {
+                return Err(REMOTE);
+            }
             return Err("No playable DASH representation.");
         }
         sort_by_key(&mut current.video, |r| r.bandwidth);
@@ -1464,9 +1541,10 @@ pub fn parse_at(
                 if trick.len() >= MAX_VARIANTS {
                     break;
                 }
-                if rep
-                    .ancestors()
-                    .any(|n| shared.child(n, "ContentProtection").is_some())
+                if !is_understood(rep, Some("trickmode"))
+                    || rep
+                        .ancestors()
+                        .any(|n| shared.child(n, "ContentProtection").is_some())
                 {
                     continue;
                 }

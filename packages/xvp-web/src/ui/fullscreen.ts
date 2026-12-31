@@ -96,7 +96,7 @@ export class Fullscreen {
   async leave() {
     this.turned = false
     if (this.sheet) await this.shrink()
-    else if (this.large) await document.exitFullscreen().catch(() => {})
+    else if (this.large) await this.element.ownerDocument.exitFullscreen().catch(() => {})
   }
   private async enter() {
     if (this.fills) return this.fill()

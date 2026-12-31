@@ -234,6 +234,7 @@ XVPOutput xvp_apple_v1_poll(uint64_t id);
 int32_t xvp_apple_v1_renew_bearer(uint64_t id, const uint8_t *token, uintptr_t size);
 void xvp_apple_v1_stop(uint64_t id);
 char *xvp_apple_v1_captions(const uint8_t *data, uintptr_t size);
+char *xvp_apple_v1_captions_for_media(const uint8_t *data, uintptr_t size, double end);
 typedef struct XVPEvents XVPEvents;
 XVPEvents *xvp_apple_v1_events_open(const uint8_t *data, uintptr_t size);
 char *xvp_apple_v1_events_sample(const XVPEvents *events, uintptr_t index, double seconds);
@@ -499,6 +500,23 @@ void *xvp_apple_v1_window_picture(XVPCaptionPool *pool, const void *pixels, doub
                                   double duration, XVPCaptionMask mask);
 void *xvp_apple_v1_window_positioned_picture(XVPCaptionPool *pool, const void *pixels, double at,
                                              double duration, XVPCaptionMask mask, int32_t above);
+// Each language has its own mask. Only the bottom mask carries picture subtitles.
+typedef struct {
+    XVPCaptionMask bottom, top;
+    // Optional edge coverage, with the dimensions and lifetime of the matching text mask.
+    const uint8_t *bottomEdge, *topEdge;
+} XVPCaptionPair;
+// Cue text and triples of UTF-16 start, end and decoration flags, borrowed during draw.
+typedef struct {
+    XVPText text;
+    const uint16_t *decorations;
+    uintptr_t count;
+} XVPCaptionLine;
+typedef XVPCaptionPair (*XVPDrawPair)(void *owner, double seconds, XVPCaptionLine first,
+                                      XVPCaptionLine second);
+void *xvp_apple_v1_player_caption_pair(XVPPlayerCore *player, void *owner, XVPDrawPair draw);
+void *xvp_apple_v1_window_caption_pair(XVPCaptionPool *pool, const void *pixels, double at,
+                                       double duration, XVPCaptionPair pair);
 void xvp_apple_v1_window_close(XVPCaptionPool *pool);
 // The next picture of the last preview, in decoding order. It is always encoded. The text of
 // the order says how to hold it: flip it left to right if it is mirrored, and then turn it

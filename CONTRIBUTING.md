@@ -20,6 +20,14 @@ Report only what you saw happen yourself. We close reports that come from readin
 
 Report a vulnerability [in private](SECURITY.md).
 
+## Before you contribute
+
+Contributions are voluntary. Contributing alone gives you no equity or right to payment, including a share of donations, sponsorships, revenue or proceeds from a sale of XVP.
+
+We require a signed copyright assignment from the rights holder before we merge new code from outside the team. Before you start, ask a maintainer in the issue how to arrange it. You can report problems, suggest ideas and test XVP without signing anything.
+
+Contributions are under the [license](LICENSE) of the files they change. Send only what you may give away under it.
+
 ## Pick something
 
 Issues with the label [`help wanted`](https://github.com/xvpfoundation/xvp/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) are ready to be done, and those with `good first issue` need little knowledge of the project. Each says when it is done.
@@ -76,16 +84,17 @@ Each part has to work without the next one. Say in the issue which parts will fo
 
 `packages/xvp-web/generated`, `packages/xvp-web/public/codecs` and `XVPBridge.xcframework` are built. Never edit them. Add no large media to git.
 
-Contributions are under the [license](LICENSE) of the files they change. Send only what you may give away under it.
-
 ## Work with a coding agent
 
-You are welcome to. Point it at the issue. It finds its instructions in [AGENTS.md](AGENTS.md), and if yours does not read that file by itself, tell it to. We judge the change and not how it was made, so you do not have to say what you used.
+AI is welcome here. Point your agent at the issue and [AGENTS.md](AGENTS.md).
 
-- Read the whole diff yourself, and try the change if you can. Be ready to explain any line.
-- A person opens the pull request and answers the reviewer. Do not let an agent post here on its own.
-- Cut what it added on the side. Agents like to do more than they were asked for.
-- An agent that has run for hours does not make a change more useful. A good report, or a clip that shows a problem, often helps more than code.
+- Read the whole diff yourself. Remove anything unrelated and try the change if you can.
+- Be ready to explain any line. A reviewer may ask what would break if you changed it and which test would catch it.
+- Open the pull request yourself. Write the description and answer reviewers in your own words. Do not let an agent post on its own.
+
+If you are an external contributor and AI generated any part of your change, say what it generated in the pull request description. Name the model if you know it. One sentence is enough.
+
+Keep AI attribution and tool signatures out of commits, code, pull request titles and comments.
 
 ## What we close
 

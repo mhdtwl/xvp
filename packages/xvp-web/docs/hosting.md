@@ -184,7 +184,14 @@ Support for both types alone does not guarantee frame continuity.
 
 For live and on-demand DASH, keep periods contiguous. A period may end up to
 100 milliseconds before or after the start of the next one, which then counts.
-A larger difference is an error. Periods without a length are left out. If video rendition
+A larger difference is an error. Periods without a length are left out.
+XVP does not load remote periods, which name another file with `xlink:href`.
+An empty one is an error, so put the periods of an ad into the manifest itself.
+XVP leaves out tracks with an `EssentialProperty` that it does not know.
+If that was the only picture or the only sound of a period, it is an error.
+A video whose `Role` is not `main`, such as `sign` or `alternate`, is no quality
+of the film. It plays only in a period that lists no other video.
+If video rendition
 counts vary, XVP first looks for qualities with the same bitrate,
 label and codec across all periods. If none match, it maps relative bitrate
 ranks within a shared codec family. Each choice reports its maximum bitrate

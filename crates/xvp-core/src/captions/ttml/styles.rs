@@ -13,12 +13,20 @@ const XML: &str = "http://www.w3.org/XML/1998/namespace";
 const MAX_STYLES: usize = 256;
 const MAX_REFERENCES: usize = 32;
 
+#[derive(Clone, Copy, PartialEq)]
+enum Ruby {
+    Text,
+    Delimiter,
+    Other,
+}
+
 #[derive(Clone, Copy, Default)]
-struct Properties {
-    layout: Layout,
+pub(super) struct Properties {
+    pub(super) layout: Layout,
     color: Option<u32>,
-    reading: Option<bool>,
+    ruby: Option<Ruby>,
     hidden: Option<bool>,
+    invisible: Option<bool>,
     bold: Option<bool>,
     italic: Option<bool>,
     decoration: Option<(u8, u8)>,
@@ -28,8 +36,9 @@ impl Properties {
     fn merge(&mut self, other: Self) {
         self.layout.merge(other.layout);
         self.color = other.color.or(self.color);
-        self.reading = other.reading.or(self.reading);
+        self.ruby = other.ruby.or(self.ruby);
         self.hidden = other.hidden.or(self.hidden);
+        self.invisible = other.invisible.or(self.invisible);
         self.bold = other.bold.or(self.bold);
         self.italic = other.italic.or(self.italic);
         self.decoration = other.decoration.or(self.decoration);
@@ -41,8 +50,16 @@ impl Properties {
                 ("color", value) => {
                     self.color = crate::captions::markup::color(value).or(self.color)
                 }
-                ("ruby", value) => self.reading = Some(value == "text"),
+                ("ruby", value) => {
+                    self.ruby = Some(match value {
+                        "text" => Ruby::Text,
+                        "delimiter" => Ruby::Delimiter,
+                        _ => Ruby::Other,
+                    })
+                }
                 ("display", "none") => self.hidden = Some(true),
+                ("visibility", "hidden") => self.invisible = Some(true),
+                ("visibility", "visible") => self.invisible = Some(false),
                 ("display", "auto") => self.hidden = Some(false),
                 ("fontWeight", "bold") => self.bold = Some(true),
                 ("fontWeight", "normal") => self.bold = Some(false),
@@ -69,6 +86,23 @@ impl Properties {
                 (name, value) => self.layout.set(name, value, grid),
             }
         }
+    }
+
+    pub(super) fn changes_text(self) -> bool {
+        self.hidden.is_some()
+            || self.invisible.is_some()
+            || self.bold.is_some()
+            || self.italic.is_some()
+            || self.color.is_some()
+            || self.decoration.is_some()
+            || self.layout.align.is_some()
+    }
+
+    pub(super) fn paint(self, scope: &mut Context) {
+        scope.flags = self.apply(scope.flags);
+        scope.hidden |= self.hidden.unwrap_or(false);
+        scope.invisible = self.invisible.unwrap_or(scope.invisible);
+        scope.color = self.color.or(scope.color);
     }
 
     fn apply(self, mut flags: u8) -> u8 {
@@ -205,17 +239,16 @@ impl Styles {
         Some((value, height))
     }
 
-    fn properties(&self, node: Node<'_, '_>) -> Option<Properties> {
+    pub(super) fn properties(&self, node: Node<'_, '_>) -> Option<Properties> {
         specified(node, self.grid, |name| self.named.get(name).map(|v| v.0))
     }
 
     pub(super) fn apply(&self, node: Node<'_, '_>, scope: &mut Context) -> Option<()> {
         let props = self.properties(node)?;
-        scope.flags = props.apply(scope.flags);
-        scope.hidden |= props.hidden.unwrap_or(false);
-        scope.color = props.color.or(scope.color);
-        if let Some(reading) = props.reading {
-            scope.reading = reading.then(|| node.id());
+        props.paint(scope);
+        if let Some(ruby) = props.ruby {
+            scope.reading = (ruby == Ruby::Text).then(|| node.id());
+            scope.delimiter = ruby == Ruby::Delimiter;
         }
         scope.block.align = props.layout.align.or(scope.block.align);
         if let Some(name) = node.attribute("region") {
